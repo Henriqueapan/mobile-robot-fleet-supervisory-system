@@ -1,2 +1,16 @@
+# Environment variables
 .env
+
+# Local asset documents
+docs/
+
+# Node modules
 node_modules
+
+# ROS2 sandbox workspaces
+ros2_ws_s*/
+ros_fastapi/
+
+# Build directories from actual workspaces, but not the src subdirectory (source code)
+ros2_ws*/*/
+!ros2_ws*/src/
