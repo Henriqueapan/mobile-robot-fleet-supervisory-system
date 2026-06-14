@@ -79,6 +79,12 @@ Record of decisions made during project planning. For scope and responsibilities
 
 ---
 
+## ROS2 distro
+**Decision:** ROS2 Humble.
+
+**Rationale:** Less friction when learning and getting to the MVP.
+---
+
 ## Open decisions
 
 Items not yet fixed:
