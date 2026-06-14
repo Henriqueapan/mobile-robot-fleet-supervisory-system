@@ -11,6 +11,11 @@ node_modules
 ros2_ws_s*/
 ros_fastapi/
 
-# Build directories from actual workspaces, but not the src subdirectory (source code)
+# Build directories from actual workspaces, but not the entire src subdirectory (source code)
 ros2_ws*/*/
+
 !ros2_ws*/src/
+!ros2_ws*/src/**
+
+# Python cache directories
+**/__pycache__/
