@@ -19,3 +19,7 @@ ros2_ws*/*/
 
 # Python cache directories
 **/__pycache__/
+
+# Virtual environment
+venv*/
+.venv*/
