@@ -1,0 +1,3 @@
+[console_scripts]
+turtlesim_supervisory_agent = turtlesim_supervisory_agent.main:main
+

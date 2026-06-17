@@ -1,0 +1,14 @@
+Metadata-Version: 2.1
+Name: turtlesim-supervisory-agent
+Version: 1.0.0
+Summary: Simple ROS2 package to simulate a mobile robot and send telemetry data to the supervisory backend.
+Home-page: UNKNOWN
+Maintainer: henrique_pancotti
+Maintainer-email: henrique.pancotti@hotmail.com
+License: Apache-2.0
+Platform: UNKNOWN
+Provides-Extra: test
+License-File: LICENSE
+
+UNKNOWN
+
