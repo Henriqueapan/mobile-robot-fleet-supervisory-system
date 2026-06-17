@@ -108,6 +108,9 @@ class Fleet:
     Args:
         message: The message to ingest. Must be a valid AgentInboundMessage.
         socket: The socket to use for the message. Must be provided if the message type is register.
+
+    Raises:
+        ValueError: If the message type is register and the socket is not provided.
     """
     async def ingest_robot_agent_message(self, message: AgentInboundMessage, socket: WebSocket | None = None):
         msg_type = message.type
