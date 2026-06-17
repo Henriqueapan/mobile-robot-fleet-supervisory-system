@@ -29,7 +29,7 @@ class Fleet:
         self._robot_fleet_last_state: dict[str, dict[str, Any]] = {}
 
     def _add_robot_agent_socket(self, robot_id: str, socket: WebSocket):
-        if self._robot_agent_sockets[robot_id]:
+        if robot_id in self._robot_agent_sockets:
             print(f"Robot {robot_id} already has an agent socket. Skipping registration.")
             self._update_robot_last_seen(robot_id)
             return
@@ -81,7 +81,7 @@ class Fleet:
 
         socket: WebSocket = self._remove_robot_agent_socket(robot_id)
 
-        if socket.state == WebSocketState.CONNECTED:
+        if socket and socket.client_state == WebSocketState.CONNECTED:
             try:
                 await socket.close()
             except WebSocketDisconnect:
@@ -125,6 +125,7 @@ class Fleet:
                 await self._handle_robot_register(robot_id, socket)
             case "telemetry":
                 self._update_robot_fleet_last_state(robot_id, payload)
+                print(f"Robot {robot_id} telemetry received: {payload}")
 
                 fleet_message = AgentOutboundMessage(
                     type="telemetry",
@@ -151,9 +152,9 @@ class Fleet:
     """
     async def broadcast_to_fleet(self, message: AgentOutboundMessage):
         for robot_id, socket in self._robot_agent_sockets.items():
-            if socket.state == WebSocketState.CONNECTED:
+            if socket.client_state == WebSocketState.CONNECTED:
                 await socket.send_json(message.model_dump_json())
                 continue
             else:
-                print(f"Robot {robot_id} is not connected and socket is in state {socket.state}, skipping broadcast.")
+                print(f"Robot {robot_id} is not connected and socket is in state {socket.client_state}, skipping broadcast.")
                 continue
