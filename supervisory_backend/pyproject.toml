@@ -1,0 +1,18 @@
+[project]
+name = "supervisory-backend"
+version = "0.1.0"
+description = "WebSocket supervisory backend for a fleet of mobile robots."
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi[standard]>=0.137.1",
+    "pydantic>=2.13.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.28.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
