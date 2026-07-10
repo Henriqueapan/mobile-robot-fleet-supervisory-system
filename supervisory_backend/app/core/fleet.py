@@ -3,7 +3,8 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.websockets import WebSocketState
 
-from app.models.messages import AgentInboundMessage, AgentOutboundMessage
+from app.models.messages import AgentInboundMessage, AgentOutboundMessage, ClientOutboundMessage
+from app.core.interfaces.client_broadcaster import IClientBroadcaster
 
 """
 Singleton class that manages the fleet of robot agents.
@@ -15,7 +16,10 @@ This class is responsible for:
 - Ingesting messages from the robot agents.
 """
 class Fleet:
-    _instance = None
+    _instance = None # Singleton instance
+    _initialized: bool = False
+    _robot_fleet_last_state: dict[str, dict[str, Any]]
+    _client_broadcaster: IClientBroadcaster
 
     def __new__(cls):
         if cls._instance is None:
@@ -23,10 +27,27 @@ class Fleet:
         return cls._instance
 
     def __init__(self):
+        if self._initialized:
+            return
+
+        self._initialized = True
+
         # Only to be mutated by class methods
         self._robot_agent_sockets: dict[str, WebSocket] = {}
         self._robot_last_seen: dict[str, datetime] = {}
         self._robot_fleet_last_state: dict[str, dict[str, Any]] = {}
+
+    def set_client_broadcaster(self, client_broadcaster: IClientBroadcaster):
+        self._client_broadcaster = client_broadcaster
+        
+    def get_fleet_last_state(self) -> dict[str, dict[str, Any]]:
+        """
+        Returns the last state of the fleet.
+
+        Returns:
+            A dictionary containing the last state of the fleet, keyed by robot ID.
+        """
+        return self._robot_fleet_last_state
 
     def _add_robot_agent_socket(self, robot_id: str, socket: WebSocket):
         if robot_id in self._robot_agent_sockets:
@@ -40,11 +61,11 @@ class Fleet:
 
         self._update_robot_last_seen(robot_id)
 
-    def _remove_robot_agent_socket(self, robot_id: str):
+    def _remove_robot_agent_socket(self, robot_id: str) -> WebSocket:
         if robot_id not in self._robot_agent_sockets:
             raise ValueError(f"Robot {robot_id} does not have an agent socket registered to the fleet.")
 
-        self._robot_agent_sockets.pop(robot_id)
+        return self._robot_agent_sockets.pop(robot_id)
 
     def _update_robot_last_seen(self, robot_id: str):
         self._robot_last_seen[robot_id] = datetime.now(timezone.utc)
@@ -136,25 +157,44 @@ class Fleet:
                     }
                 )
                 await self.broadcast_to_fleet(fleet_message)
+                await self.broadcast_fleet_state_to_clients()
             case "heartbeat":
                 self._update_robot_last_seen(robot_id)
             case _:
                 print(f"Unknown message type: {msg_type}, skipping ingestion.")
 
-
-    """
-    Broadcasts a message to all connected robot agents in the fleet.
-
-    If the socket is not connected, the message will not be broadcasted.
-
-    Args:
-        message: The message to broadcast. Must be a valid AgentOutboundMessage.
-    """
     async def broadcast_to_fleet(self, message: AgentOutboundMessage):
+        """
+        Broadcasts a message to all connected robot agents in the fleet.
+
+        If the socket is not connected, the message will not be broadcasted.
+
+        Args:
+            message: The message to broadcast. Must be a valid AgentOutboundMessage.
+        """
         for robot_id, socket in self._robot_agent_sockets.items():
             if socket.client_state == WebSocketState.CONNECTED:
-                await socket.send_json(message.model_dump_json())
-                continue
+                try:
+                    await socket.send_json(message.model_dump_json())
+                    continue
+                except WebSocketDisconnect:
+                    print(f"Robot {robot_id} socket disconnected, skipping broadcast and removing from fleet.")
+                    self.unregister_robot_agent(robot_id)
+                    continue
             else:
                 print(f"Robot {robot_id} is not connected and socket is in state {socket.client_state}, skipping broadcast.")
                 continue
+
+    async def broadcast_fleet_state_to_clients(self):
+        """
+        Broadcasts the fleet state to all connected clients.
+
+        Args:
+            fleet_state: The fleet state to broadcast.
+        """
+        client_message = ClientOutboundMessage(
+            type="fleet_state",
+            payload=self._robot_fleet_last_state
+        )
+
+        await self._client_broadcaster.broadcast_fleet_state_update(client_message)
