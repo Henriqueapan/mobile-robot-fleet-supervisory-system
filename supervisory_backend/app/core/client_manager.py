@@ -6,6 +6,7 @@ from app.core.interfaces.client_broadcaster import IClientBroadcaster
 from app.models.messages import ClientOutboundMessage
 
 
+# TODO: Implement pydantic model validation for message type in this class
 class ClientManager(IClientBroadcaster):
     _active_client_sockets: dict[str, WebSocket]
     _instance = None # Singleton instance
@@ -100,7 +101,10 @@ class ClientManager(IClientBroadcaster):
         None
       """
 
-      # Ignore message_type for now, assume it is fleet_state.
+      if message.type != "fleet_state":
+        print(f"Received invalid message type '{message.type}' for fleet state update, skipping broadcast.")
+        print(f"Received message: {message.model_dump_json()}")
+        return
 
       for connection_id, socket in self._active_client_sockets.items():
         if socket.client_state == WebSocketState.CONNECTED:
@@ -109,3 +113,67 @@ class ClientManager(IClientBroadcaster):
           except WebSocketDisconnect:
             self._unregister_client_socket(connection_id)
             print(f"Client {connection_id} could not receive fleet state update and was disconnected.")
+
+    async def broadcast_robot_online_update(self, message: ClientOutboundMessage):
+      """
+      Broadcasts a robot online update to all connected clients.
+      Args:
+        robot_id: The ID of the robot to broadcast the online state of.
+      Returns:
+        None
+      """
+      if message.type != "robot_online":
+        print(f"Received invalid message type '{message.type}' for robot online update, skipping broadcast.")
+        print(f"Received message: {message.model_dump_json()}")
+        return
+
+      for connection_id, socket in self._active_client_sockets.items():
+        if socket.client_state == WebSocketState.CONNECTED:
+          try:
+            await socket.send_json(message.model_dump_json())
+          except WebSocketDisconnect:
+            self._unregister_client_socket(connection_id)
+            print(f"Client {connection_id} could not receive robot online update and was disconnected.")
+
+    async def broadcast_robot_offline_update(self, message: ClientOutboundMessage):
+      """
+      Broadcasts a robot offline update to all connected clients.
+      Args:
+        robot_id: The ID of the robot to broadcast the offline state of.
+      Returns:
+        None
+      """
+      if message.type != "robot_offline":
+        print(f"Received invalid message type '{message.type}' for robot offline update, skipping broadcast.")
+        print(f"Received message: {message.model_dump_json()}")
+        return
+
+      for connection_id, socket in self._active_client_sockets.items():
+        if socket.client_state == WebSocketState.CONNECTED:
+          try:
+            await socket.send_json(message.model_dump_json())
+          except WebSocketDisconnect:
+            self._unregister_client_socket(connection_id)
+            print(f"Client {connection_id} could not receive robot offline update and was disconnected.")
+    
+    async def broadcast_robot_state_update(self, message: ClientOutboundMessage):
+      """
+      Broadcasts a robot state update to all connected clients.
+      Args:
+        robot_state: The robot state to broadcast.
+      Returns:
+        None
+      """
+
+      if message.type != "robot_state":
+        print(f"Received invalid message type '{message.type}' for robot state update, skipping broadcast.")
+        print(f"Received message: {message.model_dump_json()}")
+        return
+
+      for connection_id, socket in self._active_client_sockets.items():
+        if socket.client_state == WebSocketState.CONNECTED:
+          try:
+            await socket.send_json(message.model_dump_json())
+          except WebSocketDisconnect:
+            self._unregister_client_socket(connection_id)
+            print(f"Client {connection_id} could not receive robot state update and was disconnected.")

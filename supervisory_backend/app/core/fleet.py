@@ -86,6 +86,7 @@ class Fleet:
             }
         )
         await self.broadcast_to_fleet(fleet_message)
+        await self.broadcast_robot_online_to_clients(robot_id)
 
     """
     Unregisters a robot agent from the fleet.
@@ -119,6 +120,7 @@ class Fleet:
             }
         )
         await self.broadcast_to_fleet(fleet_message)
+        await self.broadcast_robot_offline_to_clients(robot_id)
 
     """
     Ingests a message from the robot agent.
@@ -175,11 +177,11 @@ class Fleet:
         for robot_id, socket in self._robot_agent_sockets.items():
             if socket.client_state == WebSocketState.CONNECTED:
                 try:
-                    await socket.send_json(message.model_dump_json())
+                    await socket.send_json(message.model_dump())
                     continue
                 except WebSocketDisconnect:
                     print(f"Robot {robot_id} socket disconnected, skipping broadcast and removing from fleet.")
-                    self.unregister_robot_agent(robot_id)
+                    await self.unregister_robot_agent(robot_id)
                     continue
             else:
                 print(f"Robot {robot_id} is not connected and socket is in state {socket.client_state}, skipping broadcast.")
@@ -198,3 +200,42 @@ class Fleet:
         )
 
         await self._client_broadcaster.broadcast_fleet_state_update(client_message)
+
+    async def broadcast_robot_online_to_clients(self, robot_id: str):
+
+        client_message = ClientOutboundMessage(
+            type="robot_online",
+            payload={
+                "robot_id": robot_id
+            }
+        )
+        await self._client_broadcaster.broadcast_robot_online_update(client_message)
+        
+    async def broadcast_robot_offline_to_clients(self, robot_id: str):
+        client_message = ClientOutboundMessage(
+            type="robot_offline",
+            payload={
+                "robot_id": robot_id
+            }
+        )
+        await self._client_broadcaster.broadcast_robot_offline_update(client_message)
+
+    async def broadcast_robot_state_to_clients(self, robot_id: str):
+        """
+        Broadcasts the state of a robot to all connected clients.
+
+        Args:
+            robot_id: The ID of the robot to broadcast the state of.
+        """
+        if robot_id not in self._robot_fleet_last_state:
+            print(f"Robot {robot_id} does not have a last state registered in the fleet, skipping broadcast.")
+            return
+
+        client_message = ClientOutboundMessage(
+            type="robot_state",
+            payload={
+                "robot_id": robot_id,
+                "state": self._robot_fleet_last_state[robot_id]
+            }
+        )
+        await self._client_broadcaster.broadcast_robot_state_update(client_message)
