@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/button"
-import { ArrowRight } from "lucide-react"
-import { Link } from "react-router"
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router";
 
 export function LandingPage() {
   return (
@@ -25,8 +25,12 @@ export function LandingPage() {
           Mobile Robot Fleet Supervisory
         </h1>
         <p className="mt-4 max-w-md animate-in text-base leading-relaxed text-pretty text-muted-foreground duration-700 fill-mode-both [animation-delay:100ms] fade-in slide-in-from-bottom-2">
-          Monitor and manage your tennis court cleaning robots in real time —
-          position, connection, and dispatch from one place.
+          Monitor and manage your{" "}
+          <strong className="font-bold text-primary">
+            tennis court cleaning robots
+          </strong>{" "}
+          in real time — <strong>position</strong>, <strong>connection</strong>,
+          and <strong>dispatch</strong> from one place.
         </p>
         <div className="mt-10 animate-in duration-700 fill-mode-both [animation-delay:200ms] fade-in slide-in-from-bottom-2">
           <Button asChild size="lg" className="h-10 gap-2 px-5 text-sm">
@@ -38,5 +42,5 @@ export function LandingPage() {
         </div>
       </div>
     </main>
-  )
+  );
 }
