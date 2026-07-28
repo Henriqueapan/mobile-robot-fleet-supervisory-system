@@ -31,12 +31,18 @@ class WebSocketTransport:
                 await asyncio.sleep(1) # Wait 1 second before trying again   
 
             while True:
-                message = await self.outbound_queue.get()
+                outbount_message = await self.outbound_queue.get()
+
                 try:
-                    await websocket.send(json.dumps(message))
+                    await websocket.send(json.dumps(outbount_message))
                 except Exception as e:
                     print(f"Error sending message to websocket: {e}")
                     print(f"Waiting 1 seconds before trying again...")
                     await asyncio.sleep(1) # Wait 1 second before trying again
+
+                try:
+                    _ = await websocket.recv() # Ignore the message, we only need to keep the connection buffer clear (for now)
+                except Exception as e:
+                    print(f"Error receiving message from websocket: {e}")
 
                 await asyncio.sleep(self.heartbeat_interval) # 60 Hz at most by default
