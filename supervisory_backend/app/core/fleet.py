@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
-from app.models.state import ClientFleetStateMessage, ClientRobotStateMessage
-from app.models.telemetry import AgentTelemetryMessage, TelemetryMessage
+from app.models.state import AgentFleetStateMessage, ClientFleetStateMessage, ClientRobotStateMessage
+from app.models.telemetry import TelemetryMessage
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.websockets import WebSocketState
 
@@ -25,12 +25,15 @@ class Fleet:
     _client_broadcaster: IClientBroadcaster
     _agent_inbound_message_adapter: TypeAdapter[AgentInboundMessage]
 
+    _fleet_broadcast_interval: float = 500 # Milliseconds
+    _last_fleet_broadcast_datetime: datetime
+
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self):
+    def __init__(self, fleet_broadcast_interval: float = 500):
         if self._initialized:
             return
 
@@ -43,6 +46,9 @@ class Fleet:
         # dashboard can keep showing the last position.
         self._robot_fleet_last_state: dict[str, TelemetryMessage] = {}
         self._agent_inbound_message_adapter = TypeAdapter(AgentInboundMessage)
+
+        self._fleet_broadcast_interval = fleet_broadcast_interval
+        self._last_fleet_broadcast_datetime = datetime.now(timezone.utc)
 
         # TODO(presence): Keep pose and connection status as separate concerns.
         # - _robot_fleet_last_state: last valid telemetry only (never cleared on unregister).
@@ -96,7 +102,7 @@ class Fleet:
             robot_id=robot_id,
         )
 
-        await self.broadcast_to_fleet(fleet_message)
+        await self.broadcast_to_fleet(fleet_message, True)
         await self.broadcast_robot_online_to_clients(robot_id)
 
     """
@@ -128,7 +134,7 @@ class Fleet:
             robot_id=robot_id,
         )
 
-        await self.broadcast_to_fleet(fleet_message)
+        await self.broadcast_to_fleet(fleet_message, True)
         await self.broadcast_robot_offline_to_clients(robot_id)
 
     """
@@ -160,10 +166,9 @@ class Fleet:
                 self._update_robot_fleet_last_state(robot_id, payload)
                 print(f"Robot {robot_id} telemetry received: {payload}")
 
-                fleet_message = AgentTelemetryMessage(
-                    type="telemetry",
-                    robot_id=robot_id,
-                    payload=payload
+                fleet_message = AgentFleetStateMessage(
+                    type="fleet_state",
+                    payload=self._robot_fleet_last_state
                 )
                 await self.broadcast_to_fleet(fleet_message)
                 await self.broadcast_fleet_state_to_clients()
@@ -174,7 +179,7 @@ class Fleet:
             case _:
                 print(f"Unknown message type: {parsed_message.type}, skipping ingestion.")
 
-    async def broadcast_to_fleet(self, message: AgentOutboundMessage):
+    async def broadcast_to_fleet(self, message: AgentOutboundMessage, force: bool = False):
         """
         Broadcasts a message to all connected robot agents in the fleet.
 
@@ -182,7 +187,13 @@ class Fleet:
 
         Args:
             message: The message to broadcast. Must be a valid AgentOutboundMessage.
+            force: If True, the message will be broadcasted even if the last broadcast was less than the broadcast interval ago.
         """
+        now = datetime.now(timezone.utc)
+
+        if not force and now - self._last_fleet_broadcast_datetime < timedelta(milliseconds=self._fleet_broadcast_interval):
+            return
+
         for robot_id, socket in self._robot_agent_sockets.items():
             if socket.client_state == WebSocketState.CONNECTED:
                 try:
@@ -195,6 +206,7 @@ class Fleet:
             else:
                 print(f"Robot {robot_id} is not connected and socket is in state {socket.client_state}, skipping broadcast.")
                 continue
+        self._last_fleet_broadcast_datetime = now
 
     async def broadcast_fleet_state_to_clients(self):
         """

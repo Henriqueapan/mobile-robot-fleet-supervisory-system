@@ -3,7 +3,7 @@ from typing import Literal
 # -------------------------------------------------------------
 # Agent inbound message types
 AgentInboundMessageType = Literal["register", "telemetry", "heartbeat"]
-AgentOutboundMessageType = Literal["telemetry", "robot_online", "robot_offline"]
+AgentOutboundMessageType = Literal["telemetry", "fleet_state", "robot_online", "robot_offline"]
 
 # -------------------------------------------------------------
 # Command message types

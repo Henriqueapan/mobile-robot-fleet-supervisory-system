@@ -3,7 +3,7 @@ from app.models.telemetry import AgentTelemetryMessage
 from pydantic import BaseModel, Field
 from .type import CommandMessageType
 from .robot_actions import AgentRegisterMessage, RobotOnlineMessage, RobotOfflineMessage
-from .state import ClientFleetStateMessage, ClientRobotStateMessage
+from .state import AgentFleetStateMessage, ClientFleetStateMessage, ClientRobotStateMessage
 from .heartbeat import AgentHeartbeatMessage
 
 AgentInboundMessage = Annotated[
@@ -12,7 +12,7 @@ AgentInboundMessage = Annotated[
 ]
 
 AgentOutboundMessage = Annotated[
-    Union[AgentTelemetryMessage, RobotOnlineMessage, RobotOfflineMessage],
+    Union[AgentTelemetryMessage, AgentFleetStateMessage, RobotOnlineMessage, RobotOfflineMessage],
     Field(discriminator="type")
 ]
 
