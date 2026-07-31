@@ -16,6 +16,7 @@ export type ClientOutboundMessageType =
   | "robot_offline"
   | "command_ack";
 
+// TODO: Edit this to make it more specific to the robot state
 export type RobotState = Record<string, unknown>;
 
 export type ClientOutboundMessage = {

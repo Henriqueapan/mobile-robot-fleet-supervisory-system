@@ -1,0 +1,44 @@
+import type { RobotState } from "@/features/types";
+import { RobotCard } from "./RobotCard";
+
+type FleetAsideProps = {
+  robots: Record<string, RobotState>;
+  selectedRobotId: string | null;
+  onSelect: (robotId: string) => void;
+};
+
+export function FleetAside({
+  robots,
+  selectedRobotId,
+  onSelect,
+}: FleetAsideProps) {
+  const ids = Object.keys(robots);
+
+  return (
+    <aside className="flex w-full flex-col border-t border-border bg-background md:w-72 md:shrink-0 md:border-t-0 md:border-l">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          Fleet ({ids.length})
+        </h2>
+      </div>
+      {/* TODO: Detail panel (full telemetry for selected robot) — out of v0 */}
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
+        {ids.length === 0 ? (
+          <p className="px-1 text-xs text-muted-foreground">
+            Waiting for robots…
+          </p>
+        ) : (
+          ids.map((id) => (
+            <RobotCard
+              key={id}
+              robotId={id}
+              robot={robots[id]}
+              selected={selectedRobotId === id}
+              onSelect={onSelect}
+            />
+          ))
+        )}
+      </div>
+    </aside>
+  );
+}
