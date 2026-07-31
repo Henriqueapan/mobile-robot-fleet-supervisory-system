@@ -17,15 +17,21 @@ export function useFleetSocket() {
   );
 
   useEffect(() => {
-    client.connect();
-
-    const unsubscribe = client.subscribe((message) => {
+    const unsubscribeMessages = client.subscribe((message) => {
       fleetStore.applyMessage(message);
     });
 
+    const unsubscribeStatus = client.subscribeStatus((status) => {
+      fleetStore.setStatus(status);
+    });
+
+    void client.connect();
+
     return () => {
-      unsubscribe();
+      unsubscribeMessages();
+      unsubscribeStatus();
       void client.disconnect();
+      fleetStore.reset();
     };
   }, [client]);
 
