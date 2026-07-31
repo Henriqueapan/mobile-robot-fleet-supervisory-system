@@ -4,6 +4,14 @@ import math
 from rclpy.node import Node
 from turtlesim.msg import Pose
 
+# PoC adapter only: map turtlesim world units onto an ITF doubles court (metres).
+# A real robot should publish map-frame metres directly — do not copy this into firmware.
+COURT_LENGTH_M = 23.77
+COURT_WIDTH_DOUBLES_M = 10.97
+# Default turtlesim square world (see turtlesim background).
+TURTLE_WORLD_X_MAX = 11.0889
+TURTLE_WORLD_Y_MAX = 11.0889
+
 """
 ROS2 Node to simulate a mobile robot and send telemetry data to the supervisory backend.
 
@@ -15,8 +23,9 @@ class TurtlesimAgentNode(Node):
     last_telemetry_state: dict
     last_payload_queued_timestamp: datetime | None
     robot_id: str
+    turtle_name: str
     
-    def __init__(self, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue, robot_id: str) -> None:
+    def __init__(self, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue, robot_id: str, turtle_name: str) -> None:
         super().__init__('turtlesim_supervisory_agent')
 
         self.loop = loop
@@ -24,19 +33,27 @@ class TurtlesimAgentNode(Node):
         self.last_telemetry_state = {}
         self.last_payload_queued_timestamp = None
         self.robot_id = robot_id
+        self.turtle_name = turtle_name
 
         self.get_logger().info('Turtlesim Supervisory Agent Node initialized')
-        self.create_subscription(Pose, '/turtle1/pose', self.pose_callback, 10)
+        self.create_subscription(Pose, f'/{self.turtle_name}/pose', self.pose_callback, 10)
 
+    def _remap_to_court_metres(self, x_turtle: float, y_turtle: float) -> tuple[float, float]:
+        """Scale turtlesim pose into ITF doubles frame (origin bottom-left)."""
+        x_m = (x_turtle / TURTLE_WORLD_X_MAX) * COURT_LENGTH_M
+        y_m = (y_turtle / TURTLE_WORLD_Y_MAX) * COURT_WIDTH_DOUBLES_M
+        return x_m, y_m
 
     def pose_callback(self, msg: Pose) -> None:
         # self.get_logger().info("Turtlesim Pose received")
         # self.get_logger().info(f"Turtlesim Pose: {msg.x}, {msg.y}, {msg.theta}")
 
-        # Simple payload with 2D position, orientation and celerities
+        x_m, y_m = self._remap_to_court_metres(msg.x, msg.y)
+
+        # Payload in court metres + radians (frontend treats this as a real court).
         payload = {
-            'x': msg.x,
-            'y': msg.y,
+            'x': x_m,
+            'y': y_m,
             'theta': msg.theta,
             'theta_deg': msg.theta * 180 / math.pi,
             'linear_velocity': msg.linear_velocity,
