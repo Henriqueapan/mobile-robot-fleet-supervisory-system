@@ -1,5 +1,5 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from app.core.fleet import Fleet
 from app.models.messages import AgentInboundMessage
@@ -12,6 +12,8 @@ agents_ws_router = APIRouter(
 
 fleet = Fleet()
 
+agent_inbound_message_adapter = TypeAdapter[AgentInboundMessage](AgentInboundMessage)
+
 @agents_ws_router.websocket("")
 async def agents_ws(websocket: WebSocket):
     await websocket.accept()
@@ -19,7 +21,7 @@ async def agents_ws(websocket: WebSocket):
     try:
         raw_reg_message = await websocket.receive_json()
         try:
-            reg_message = AgentInboundMessage.model_validate(raw_reg_message)
+            reg_message = agent_inbound_message_adapter.validate_python(raw_reg_message)
         except ValidationError as e:
             print(f"Error validating message: {e}")
             await websocket.close(code=1008, reason="Invalid message")
@@ -37,7 +39,7 @@ async def agents_ws(websocket: WebSocket):
             raw_message = await websocket.receive_json()
 
             try:
-                message = AgentInboundMessage.model_validate(raw_message)
+                message = agent_inbound_message_adapter.validate_python(raw_message)
             except ValidationError as e:
                 print(f"Error validating AgentInboundMessage message: {e}")
                 await websocket.close(code=1008, reason="Invalid message")
