@@ -1,5 +1,5 @@
 import json
-from websockets.asyncio.client import connect
+from websockets.asyncio.client import ClientConnection, connect
 import asyncio
 
 """
@@ -17,7 +17,27 @@ class WebSocketTransport:
         self.robot_id = robot_id
         self.outbound_queue = outbound_queue
         self.heartbeat_interval = heartbeat_interval
-        
+
+    async def _drain_websocket_input_buffer(self, websocket: ClientConnection, timeout: float = 1e-3) -> None:
+        """
+        Drains the input buffer of the websocket to prevent the connection from being closed due to a full buffer.
+
+        This is a workaround to prevent the connection from being closed due to a full buffer.
+        The websocket connection is not thread safe, so we need to drain the buffer in a separate task in the same event loop.
+
+        Args:
+            websocket: The websocket connection to drain.
+            timeout: The timeout for the receive operation in seconds.
+        """
+        while True:
+            try:
+                _ = await asyncio.wait_for(websocket.recv(), timeout=timeout) # Ignore the message, we only need to keep the connection buffer clear (for now)
+            except asyncio.TimeoutError:
+                pass
+            except Exception as e:
+                print(f"Error receiving message from websocket: {e}")
+                break
+
     async def run(self) -> None:
         async with connect(self.ws_url) as websocket:
             try:
@@ -28,7 +48,10 @@ class WebSocketTransport:
             except Exception as e:
                 print(f"Error sending register message to websocket: {e}")
                 print(f"Waiting 1 seconds before trying again...")
-                await asyncio.sleep(1) # Wait 1 second before trying again   
+                await asyncio.sleep(1) # Wait 1 second before trying again  
+                
+            
+            asyncio.create_task(self._drain_websocket_input_buffer(websocket))
 
             while True:
                 outbount_message = await self.outbound_queue.get()
@@ -40,10 +63,10 @@ class WebSocketTransport:
                     print(f"Waiting 1 seconds before trying again...")
                     await asyncio.sleep(1) # Wait 1 second before trying again
 
-                try:
-                    _ = await asyncio.wait_for(websocket.recv(), timeout=1.0) # Ignore the message, we only need to keep the connection buffer clear (for now)
+                # try:
+                #     _ = await asyncio.wait_for(websocket.recv(), timeout=1.0) # Ignore the message, we only need to keep the connection buffer clear (for now)
                
-                except Exception as e:
-                    print(f"Error receiving message from websocket: {e}")
+                # except Exception as e:
+                #     print(f"Error receiving message from websocket: {e}")
 
                 await asyncio.sleep(self.heartbeat_interval) # 60 Hz at most by default
