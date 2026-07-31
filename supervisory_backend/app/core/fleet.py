@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
-from typing import Any
+from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
+from app.models.state import ClientFleetStateMessage, ClientRobotStateMessage
+from app.models.telemetry import AgentTelemetryMessage, TelemetryMessage
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.websockets import WebSocketState
 
-from app.models.messages import AgentInboundMessage, AgentOutboundMessage, ClientOutboundMessage
+from app.models.messages import AgentInboundMessage, AgentOutboundMessage
 from app.core.interfaces.client_broadcaster import IClientBroadcaster
+from pydantic import TypeAdapter
 
 """
 Singleton class that manages the fleet of robot agents.
@@ -18,8 +21,9 @@ This class is responsible for:
 class Fleet:
     _instance = None # Singleton instance
     _initialized: bool = False
-    _robot_fleet_last_state: dict[str, dict[str, Any]]
+    _robot_fleet_last_state: dict[str, TelemetryMessage]
     _client_broadcaster: IClientBroadcaster
+    _agent_inbound_message_adapter: TypeAdapter[AgentInboundMessage]
 
     def __new__(cls):
         if cls._instance is None:
@@ -35,12 +39,24 @@ class Fleet:
         # Only to be mutated by class methods
         self._robot_agent_sockets: dict[str, WebSocket] = {}
         self._robot_last_seen: dict[str, datetime] = {}
-        self._robot_fleet_last_state: dict[str, dict[str, Any]] = {}
+        # Last known pose per robot; intentionally retained after disconnect so the
+        # dashboard can keep showing the last position.
+        self._robot_fleet_last_state: dict[str, TelemetryMessage] = {}
+        self._agent_inbound_message_adapter = TypeAdapter(AgentInboundMessage)
+
+        # TODO(presence): Keep pose and connection status as separate concerns.
+        # - _robot_fleet_last_state: last valid telemetry only (never cleared on unregister).
+        # - Presence: derive from _robot_agent_sockets (+ optional heartbeat timeout via
+        #   _robot_last_seen); do not embed online/offline inside fleet_state payloads.
+        # - Client WS: broadcast presence via dedicated messages only — robot_online /
+        #   robot_offline deltas, plus a fleet_presence snapshot on client connect.
+        # - Frontend: maintain poses and presence in separate maps; render last pose with
+        #   a visual indicator for online/offline/stale.
 
     def set_client_broadcaster(self, client_broadcaster: IClientBroadcaster):
         self._client_broadcaster = client_broadcaster
         
-    def get_fleet_last_state(self) -> dict[str, dict[str, Any]]:
+    def get_fleet_last_state(self) -> dict[str, TelemetryMessage]:
         """
         Returns the last state of the fleet.
 
@@ -56,8 +72,6 @@ class Fleet:
             return
 
         self._robot_agent_sockets[robot_id] = socket
-        
-        self._robot_fleet_last_state[robot_id] = {}
 
         self._update_robot_last_seen(robot_id)
 
@@ -70,26 +84,23 @@ class Fleet:
     def _update_robot_last_seen(self, robot_id: str):
         self._robot_last_seen[robot_id] = datetime.now(timezone.utc)
 
-    def _update_robot_fleet_last_state(self, robot_id: str, state: dict[str, Any]):
+    def _update_robot_fleet_last_state(self, robot_id: str, state: TelemetryMessage):
         self._robot_fleet_last_state[robot_id] = state
 
     async def _handle_robot_register(self, robot_id: str, socket: WebSocket):
         self._add_robot_agent_socket(robot_id, socket)
         self._update_robot_last_seen(robot_id)
 
-        fleet_message = AgentOutboundMessage(
+        fleet_message = RobotOnlineMessage(
             type="robot_online",
             robot_id=robot_id,
-            payload={
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "message": {}
-            }
         )
+
         await self.broadcast_to_fleet(fleet_message)
         await self.broadcast_robot_online_to_clients(robot_id)
 
     """
-    Unregisters a robot agent from the fleet.
+    Unregisters a robot agent from the fleet. Idempotent if the robot is not registered in the fleet.
 
     Args:
         robot_id: The ID of the robot agent to unregister.
@@ -99,7 +110,8 @@ class Fleet:
     """
     async def unregister_robot_agent(self, robot_id: str):
         if robot_id not in self._robot_agent_sockets:
-            raise ValueError(f"Robot {robot_id} is not registered in the fleet.")
+            print(f"Robot {robot_id} is not registered in the fleet. Skipping unregistration.")
+            return
 
         socket: WebSocket = self._remove_robot_agent_socket(robot_id)
 
@@ -111,14 +123,11 @@ class Fleet:
             finally:
                 print(f"Robot {robot_id} was unregistered from the fleet.")
 
-        fleet_message = AgentOutboundMessage(
+        fleet_message = RobotOfflineMessage(
             type="robot_offline",
             robot_id=robot_id,
-            payload={
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "message": {}
-            }
         )
+
         await self.broadcast_to_fleet(fleet_message)
         await self.broadcast_robot_offline_to_clients(robot_id)
 
@@ -136,34 +145,34 @@ class Fleet:
         ValueError: If the message type is register and the socket is not provided.
     """
     async def ingest_robot_agent_message(self, message: AgentInboundMessage, socket: WebSocket | None = None):
-        msg_type = message.type
-        robot_id = message.robot_id
-        payload = message.payload
+        parsed_message = self._agent_inbound_message_adapter.validate_python(message)
+        
+        robot_id = parsed_message.robot_id
 
-        match msg_type:
+        match parsed_message.type:
             case "register":
                 if socket is None:
                     raise ValueError("Socket is required for the register message.")
                 
                 await self._handle_robot_register(robot_id, socket)
             case "telemetry":
+                payload = parsed_message.payload
                 self._update_robot_fleet_last_state(robot_id, payload)
                 print(f"Robot {robot_id} telemetry received: {payload}")
 
-                fleet_message = AgentOutboundMessage(
+                fleet_message = AgentTelemetryMessage(
                     type="telemetry",
                     robot_id=robot_id,
-                    payload={
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "message": payload
-                    }
+                    payload=payload
                 )
                 await self.broadcast_to_fleet(fleet_message)
                 await self.broadcast_fleet_state_to_clients()
             case "heartbeat":
                 self._update_robot_last_seen(robot_id)
+            # Increment with unregister case. May be useful if the robot intentionally desired to disconnect from the fleet,
+            # such as in case of a permanent shutdown.
             case _:
-                print(f"Unknown message type: {msg_type}, skipping ingestion.")
+                print(f"Unknown message type: {parsed_message.type}, skipping ingestion.")
 
     async def broadcast_to_fleet(self, message: AgentOutboundMessage):
         """
@@ -177,7 +186,7 @@ class Fleet:
         for robot_id, socket in self._robot_agent_sockets.items():
             if socket.client_state == WebSocketState.CONNECTED:
                 try:
-                    await socket.send_json(message.model_dump())
+                    await socket.send_json(message.model_dump(mode="json"))
                     continue
                 except WebSocketDisconnect:
                     print(f"Robot {robot_id} socket disconnected, skipping broadcast and removing from fleet.")
@@ -194,7 +203,7 @@ class Fleet:
         Args:
             fleet_state: The fleet state to broadcast.
         """
-        client_message = ClientOutboundMessage(
+        client_message = ClientFleetStateMessage(
             type="fleet_state",
             payload=self._robot_fleet_last_state
         )
@@ -203,21 +212,19 @@ class Fleet:
 
     async def broadcast_robot_online_to_clients(self, robot_id: str):
 
-        client_message = ClientOutboundMessage(
+        client_message = RobotOnlineMessage(
             type="robot_online",
-            payload={
-                "robot_id": robot_id
-            }
+            robot_id=robot_id,
         )
+
         await self._client_broadcaster.broadcast_robot_online_update(client_message)
         
     async def broadcast_robot_offline_to_clients(self, robot_id: str):
-        client_message = ClientOutboundMessage(
+        client_message = RobotOfflineMessage(
             type="robot_offline",
-            payload={
-                "robot_id": robot_id
-            }
+            robot_id=robot_id,
         )
+
         await self._client_broadcaster.broadcast_robot_offline_update(client_message)
 
     async def broadcast_robot_state_to_clients(self, robot_id: str):
@@ -231,11 +238,10 @@ class Fleet:
             print(f"Robot {robot_id} does not have a last state registered in the fleet, skipping broadcast.")
             return
 
-        client_message = ClientOutboundMessage(
+        client_message = ClientRobotStateMessage(
             type="robot_state",
-            payload={
-                "robot_id": robot_id,
-                "state": self._robot_fleet_last_state[robot_id]
-            }
+            robot_id=robot_id,
+            payload=self._robot_fleet_last_state[robot_id]
         )
+
         await self._client_broadcaster.broadcast_robot_state_update(client_message)

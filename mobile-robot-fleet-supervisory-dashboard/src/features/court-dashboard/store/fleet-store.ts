@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import {
   FleetSocketStatus,
-  type ClientOutboundMessage,
+  type ClientInboundMessage,
   type FleetSocketStatus as FleetSocketStatusType,
   type FleetStoreState,
   type RobotState,
@@ -26,10 +26,6 @@ function setState(partial: Partial<FleetStoreState>) {
   emit();
 }
 
-function robotIdFrom(payload: Record<string, unknown>): string | null {
-  return typeof payload.robot_id === "string" ? payload.robot_id : null;
-}
-
 export const fleetStore = {
   getSnapshot(): FleetStoreState {
     return state;
@@ -44,13 +40,13 @@ export const fleetStore = {
     setState({ status });
   },
 
-  applyMessage(message: ClientOutboundMessage) {
+  applyMessage(message: ClientInboundMessage) {
     switch (message.type) {
       case "fleet_state":
         setState({ robots: message.payload as Record<string, RobotState> });
         break;
       case "robot_state": {
-        const robotId = robotIdFrom(message.payload);
+        const robotId = message.robot_id;
         if (!robotId) return;
         setState({
           robots: {
@@ -61,7 +57,7 @@ export const fleetStore = {
         break;
       }
       case "robot_offline": {
-        const robotId = robotIdFrom(message.payload);
+        const robotId = message.robot_id;
         if (!robotId) return;
         const { [robotId]: _, ...rest } = state.robots;
         setState({ robots: rest });

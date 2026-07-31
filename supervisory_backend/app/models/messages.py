@@ -1,27 +1,27 @@
-from typing import Any, Literal
+from typing import Annotated, Any, Union
+from app.models.telemetry import AgentTelemetryMessage
 from pydantic import BaseModel, Field
+from .type import CommandMessageType
+from .robot_actions import AgentRegisterMessage, RobotOnlineMessage, RobotOfflineMessage
+from .state import ClientFleetStateMessage, ClientRobotStateMessage
+from .heartbeat import AgentHeartbeatMessage
 
+AgentInboundMessage = Annotated[
+    Union[AgentTelemetryMessage, AgentHeartbeatMessage, AgentRegisterMessage],
+    Field(discriminator="type")
+]
 
-AgentInboundMessageType = Literal["register", "telemetry", "heartbeat"]
-AgentOutboundMessageType = Literal["telemetry", "robot_online", "robot_offline"]
-CommandMessageType = Literal["command"]
-ClientOutboundMessageType = Literal["fleet_state", "robot_state", "robot_online", "robot_offline", "command_ack"]
-
-class AgentInboundMessage(BaseModel):
-    type: AgentInboundMessageType
-    robot_id: str = Field(min_length=1)
-    payload: dict[str, Any] = Field(default_factory=dict)
-
-class AgentOutboundMessage(BaseModel):
-    type: AgentOutboundMessageType
-    robot_id: str = Field(min_length=1)
-    payload: dict[str, Any] | None = Field(default_factory=dict)
+AgentOutboundMessage = Annotated[
+    Union[AgentTelemetryMessage, RobotOnlineMessage, RobotOfflineMessage],
+    Field(discriminator="type")
+]
 
 class CommandOutboundMessage(BaseModel):
     type: CommandMessageType = "command"
     robot_id: str = Field(min_length=1)
     payload: dict[str, Any] = Field(default_factory=dict)
 
-class ClientOutboundMessage(BaseModel):
-    type: ClientOutboundMessageType
-    payload: dict[str, Any] = Field(default_factory=dict)
+ClientOutboundMessage = Annotated[
+    Union[ClientFleetStateMessage, ClientRobotStateMessage, RobotOnlineMessage, RobotOfflineMessage],
+    Field(discriminator="type")
+]

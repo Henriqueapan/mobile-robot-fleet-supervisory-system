@@ -8,8 +8,7 @@ export const FleetSocketStatus = {
 export type FleetSocketStatus =
   (typeof FleetSocketStatus)[keyof typeof FleetSocketStatus];
 
-// TODO: Rename; it`s outbound from the servers`s perspective, not from the client`s perspective
-export type ClientOutboundMessageType =
+export type ClientInboundMessageType =
   | "fleet_state"
   | "robot_state"
   | "robot_online"
@@ -19,8 +18,9 @@ export type ClientOutboundMessageType =
 // TODO: Edit this to make it more specific to the robot state
 export type RobotState = Record<string, unknown>;
 
-export type ClientOutboundMessage = {
-  type: ClientOutboundMessageType;
+export type ClientInboundMessage = {
+  type: ClientInboundMessageType;
+  robot_id: string;
   payload: Record<string, unknown>;
 };
 
@@ -29,4 +29,6 @@ export type FleetStoreState = {
   robots: Record<string, RobotState>;
 };
 
-export type FleetSocketListener = (message: ClientOutboundMessage) => void;
+export type FleetSocketListener = (message: ClientInboundMessage) => void;
+
+export type SvgPoint = { x: number; y: number };
