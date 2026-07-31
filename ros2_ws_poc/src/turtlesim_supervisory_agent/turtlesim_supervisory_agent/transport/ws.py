@@ -41,7 +41,8 @@ class WebSocketTransport:
                     await asyncio.sleep(1) # Wait 1 second before trying again
 
                 try:
-                    _ = await websocket.recv() # Ignore the message, we only need to keep the connection buffer clear (for now)
+                    _ = await asyncio.wait_for(websocket.recv(), timeout=1.0) # Ignore the message, we only need to keep the connection buffer clear (for now)
+               
                 except Exception as e:
                     print(f"Error receiving message from websocket: {e}")
 
