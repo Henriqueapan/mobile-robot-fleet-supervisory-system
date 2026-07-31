@@ -1,2 +1,2 @@
-export * from "./court-map";
+export * from "./court";
 export * from "./dashboard";

@@ -1,4 +1,5 @@
 import type { RobotState } from "@/features/types";
+import { asNumber } from "@/lib/utils";
 
 export type RobotPose = {
   x: number;
@@ -6,10 +7,6 @@ export type RobotPose = {
   theta: number;
   thetaDeg: number;
 };
-
-function asNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
 
 /** Defensive read of pose fields from store RobotState. */
 export function readPose(robot: RobotState): RobotPose | null {

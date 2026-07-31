@@ -1,5 +1,5 @@
 import type { FleetSocketStatus } from "@/features/types";
-import { statusDot, statusLabel } from "@/features/constants";
+import { statusDot, statusLabel } from "@/features/court-dashboard/constants";
 
 type DashboardHeaderProps = {
   status: FleetSocketStatus;
@@ -12,13 +12,13 @@ export function DashboardHeader({ status, robotCount }: DashboardHeaderProps) {
       <div className="flex items-center gap-3">
         <img
           src="/supervisory_robot.svg"
-          alt=""
+          alt="Supervisory Dashboard Robot Icon"
           width={28}
           height={28}
           className="size-7 rounded-md"
         />
         <span className="text-sm font-semibold tracking-tight text-foreground">
-          Supervisory
+          Supervisory Dashboard
         </span>
       </div>
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
