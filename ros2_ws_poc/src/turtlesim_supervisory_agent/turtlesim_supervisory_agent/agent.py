@@ -1,8 +1,11 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 import math
+from typing import Optional
 from rclpy.node import Node
 from turtlesim.msg import Pose
+
+from turtlesim_supervisory_agent.models.command import Command
 
 # PoC adapter only: map turtlesim world units onto an ITF doubles court (metres).
 # A real robot should publish map-frame metres directly — do not copy this into firmware.
@@ -19,17 +22,19 @@ The lock is used to synchronize the access to the telemetry data.
 """
 class TurtlesimAgentNode(Node):
     loop: asyncio.AbstractEventLoop
-    queue: asyncio.Queue
+    inbound_command_queue: asyncio.Queue
+    outbound_queue: asyncio.Queue
     last_telemetry_state: dict
     last_payload_queued_timestamp: datetime | None
     robot_id: str
     turtle_name: str
     
-    def __init__(self, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue, robot_id: str, turtle_name: str) -> None:
+    def __init__(self, loop: asyncio.AbstractEventLoop, inbound_command_queue: asyncio.Queue, outbound_queue: asyncio.Queue, robot_id: str, turtle_name: str) -> None:
         super().__init__('turtlesim_supervisory_agent')
 
         self.loop = loop
-        self.queue = queue
+        self.inbound_command_queue = inbound_command_queue
+        self.outbound_queue = outbound_queue
         self.last_telemetry_state = {}
         self.last_payload_queued_timestamp = None
         self.robot_id = robot_id
@@ -37,6 +42,8 @@ class TurtlesimAgentNode(Node):
 
         self.get_logger().info('Turtlesim Supervisory Agent Node initialized')
         self.create_subscription(Pose, f'/{self.turtle_name}/pose', self.pose_callback, 10)
+
+        loop.create_task(self.handle_inbound_commands())
 
     def _remap_to_court_metres(self, x_turtle: float, y_turtle: float) -> tuple[float, float]:
         """Scale turtlesim pose into ITF doubles frame (origin bottom-left)."""
@@ -79,7 +86,7 @@ class TurtlesimAgentNode(Node):
         }
 
         try:
-            self.loop.call_soon_threadsafe(self.queue.put_nowait, data)
+            self.loop.call_soon_threadsafe(self.outbound_queue.put_nowait, data)
             self.last_payload_queued_timestamp = datetime.now(timezone.utc)
         except asyncio.QueueFull:
             self.get_logger().error(f"Queue is full, dropping heartbeat payload...")
@@ -99,9 +106,85 @@ class TurtlesimAgentNode(Node):
             # This is a safe way to communicate between the ROS2 node and the
             # eventloop running the fastAPI app, because the queue is specific to the eventloop
 
-            self.loop.call_soon_threadsafe(self.queue.put_nowait, data)
+            self.loop.call_soon_threadsafe(self.outbound_queue.put_nowait, data)
 
             self.last_payload_queued_timestamp = datetime.now(timezone.utc)
             self.last_telemetry_state = payload.copy()
         except asyncio.QueueFull:
             self.get_logger().error(f"Queue is full, dropping telemetry payload...")
+
+    def queue_command_acknowledgement(self, command: Command, acknowledged: bool, error: Optional[str] = None) -> None:
+        """
+        Queues a command acknowledgement message to the outbound queue.
+        Args:
+            command: The command that was acknowledged.
+            acknowledged: Whether the command was acknowledged by the robot.
+            error: The error message if the command failed.
+        Returns:
+            None
+        """
+        data = {
+            'type': 'robot_command_ack',
+            'robot_id': self.robot_id,
+            'payload': {
+                'command': command.value,
+                'acknowledged': acknowledged,
+                'error': error
+            }
+        }
+        self.loop.call_soon_threadsafe(self.outbound_queue.put_nowait, data)
+
+    def _validate_command_message(self, command_message: dict) -> bool:
+        """
+        Validates a command message.
+        Args:
+            command_message: The command message to validate.
+        Returns:
+            True if the command message is valid, False otherwise.
+        """
+        if "type" not in command_message or "robot_id" not in command_message or "command" not in command_message:
+            return False
+            
+        if (
+            command_message["type"] != "robot_command"
+            or command_message["robot_id"] != self.robot_id
+            or command_message["command"] not in Command
+        ):
+            return False
+
+        return True
+
+    def _parse_command_message(self, command_message: dict) -> Command:
+        """
+        Parses a necessarily valid command message into a Command enum.
+        This is a wrapper to type hint the command enum.
+        Args:
+            command_message: The command message to parse.
+        Returns:
+            The command enum.
+        """
+        return Command(command_message["command"])
+
+    async def handle_inbound_commands(self) -> None:
+        while True:
+            command_message = await self.inbound_command_queue.get() # Blocks until a command is received.
+
+            if not self._validate_command_message(command_message):
+                self.get_logger().error(f"Invalid command message: {command_message}, removing from queue and skipping...")
+                self.inbound_command_queue.task_done()
+                continue
+
+            command = self._parse_command_message(command_message)
+
+            self.get_logger().info(f"Received command: {command}")
+
+            match command:
+                case Command.START:
+                    self.get_logger().info("Starting robot...")
+                    self.queue_command_acknowledgement(command, True)
+                case Command.STOP:
+                    self.get_logger().info("Stopping robot...")
+                    self.queue_command_acknowledgement(command, True)
+                case _:
+                    self.get_logger().error(f"Unknown command: {command}")
+                    self.queue_command_acknowledgement(command, False, f"Unknown command: {command}")
