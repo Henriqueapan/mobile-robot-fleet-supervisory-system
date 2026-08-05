@@ -1,29 +1,29 @@
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { RobotCommand, RobotCommandStatus } from "@/features/types";
+import type { RobotCommand, RobotCommandOverallStatus } from "@/features/types";
 import { cn } from "@/lib/utils";
 import { ROBOT_COMMAND_META } from "../constants/commands";
 
 type CommandRowProps = {
   command: RobotCommand;
-  status: RobotCommandStatus | null;
+  status: RobotCommandOverallStatus | null;
   error: string | null;
   online: boolean;
   onSend: (command: RobotCommand) => void;
   onCancel: (command: RobotCommand) => void;
 };
 
-function statusLabel(status: RobotCommandStatus | null): string | null {
+function statusLabel(status: RobotCommandOverallStatus | null): string | null {
   switch (status) {
     case "pending":
-      return "Waiting for ack…";
+      return "Waiting for acknowledgement…";
     case "success":
-      return "Acknowledged";
+      return "Command received successfully";
     case "error":
-      return "Failed";
+      return "Command failed";
     case "cancelled":
-      return "Cancelled";
+      return "Command cancelled";
     default:
       return null;
   }

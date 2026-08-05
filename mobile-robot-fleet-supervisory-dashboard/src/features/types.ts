@@ -28,36 +28,36 @@ export interface ITelemetryMessage {
 }
 
 /** Alias used by UI/store; same shape as backend TelemetryMessage. */
-export type IRobotState = ITelemetryMessage;
+export type RobotState = ITelemetryMessage;
 
 /** Alias used by UI/store. */
-export type IRobotStatus = boolean;
+export type RobotStatus = boolean;
 
 /** Mirrors `FleetStatePayload = dict[str, TelemetryMessage]`. */
 export type FleetState = Record<string, ITelemetryMessage>;
 
 /** Mirrors `FleetStatusPayload = dict[str, bool]` (true = online). */
 /** Keyed by robot ID, valued by a boolean indicating if the robot is online. */
-export type FleetStatus = Record<string, IRobotStatus>;
+export type FleetStatus = Record<string, RobotStatus>;
 
 // ---------------------------------------------------------------------------
 // Per-type inbound messages (mirrors ClientOutbound* / Robot* pydantic models)
 // ---------------------------------------------------------------------------
 
 /** Mirrors `ClientFleetStateMessage`. */
-export type ClientFleetStateMessage = {
+export type FleetStateMessage = {
   type: "fleet_state";
   payload: FleetState;
 };
 
 /** Mirrors `ClientFleetStatusMessage`. */
-export type ClientFleetStatusMessage = {
+export type FleetStatusMessage = {
   type: "fleet_status";
   payload: FleetStatus;
 };
 
 /** Mirrors `ClientRobotStateMessage`. */
-export type ClientRobotStateMessage = {
+export type RobotStateMessage = {
   type: "robot_state";
   robot_id: string;
   payload: ITelemetryMessage;
@@ -93,30 +93,28 @@ export type RobotCommandAckMessage = {
  * Discriminated union of messages the dashboard receives on `/ws/clients`.
  * Mirrors backend `ClientOutboundMessage` (+ `fleet_status`, `command_ack`).
  */
-export type ClientInboundMessage =
-  | ClientFleetStateMessage
-  | ClientFleetStatusMessage
-  | ClientRobotStateMessage
+export type InboundMessage =
+  | FleetStateMessage
+  | FleetStatusMessage
+  | RobotStateMessage
   | RobotOnlineMessage
   | RobotOfflineMessage
   | RobotCommandAckMessage;
 
-export type ClientInboundMessageType = ClientInboundMessage["type"];
+export type InboundMessageType = InboundMessage["type"];
 
 // ---------------------------------------------------------------------------
 // Dashboard store / socket helpers (frontend-only)
 // ---------------------------------------------------------------------------
 
-export interface IRobotCommand {
+export interface IRobotCommandStatus {
   acknowledged: boolean;
   error: string | null;
   cancelled: boolean; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
 }
 
 export interface IRobotCommands {
-  [robot_id: string]: {
-    [command: string]: IRobotCommand;
-  };
+  [robot_id: string]: Record<RobotCommand, IRobotCommandStatus>;
 }
 
 export type FleetStoreState = {
@@ -126,7 +124,7 @@ export type FleetStoreState = {
   robot_commands: IRobotCommands;
 };
 
-export type FleetSocketListener = (message: ClientInboundMessage) => void;
+export type FleetSocketListener = (message: InboundMessage) => void;
 
 // ---------------------------------------------------------------------------
 // UI types
@@ -146,4 +144,5 @@ export interface IRobotSpeeds {
   angular_velocity: number;
 }
 
-export type RobotCommandStatus = "pending" | "success" | "error" | "cancelled";
+export type RobotCommandOverallStatus =
+  "pending" | "success" | "error" | "cancelled";

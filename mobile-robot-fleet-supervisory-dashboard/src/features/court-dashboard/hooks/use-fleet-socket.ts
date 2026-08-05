@@ -2,9 +2,9 @@ import { useEffect, useMemo } from "react";
 import { FleetWebSocketClient } from "../api/fleet-socket";
 import { fleetStore, useFleetStore } from "../store/fleet-store";
 import type {
-  IRobotCommand,
+  IRobotCommandStatus,
   RobotCommand,
-  RobotCommandStatus,
+  RobotCommandOverallStatus,
 } from "@/features/types";
 
 export function useFleetSocket() {
@@ -55,8 +55,8 @@ export function useFleetSocket() {
    * @returns The status of the command.
    */
   const parseRobotCommandStatus = (
-    commandState: IRobotCommand
-  ): RobotCommandStatus => {
+    commandState: IRobotCommandStatus
+  ): RobotCommandOverallStatus => {
     if (commandState.cancelled) return "cancelled";
     if (commandState.acknowledged) {
       switch (commandState.error) {
@@ -79,7 +79,7 @@ export function useFleetSocket() {
   const getRobotCommandStatus = (
     robot_id: string,
     command: RobotCommand
-  ): RobotCommandStatus | null => {
+  ): RobotCommandOverallStatus | null => {
     const commandState = fleetStoreState.robot_commands[robot_id]?.[command];
     if (!commandState) return null;
 

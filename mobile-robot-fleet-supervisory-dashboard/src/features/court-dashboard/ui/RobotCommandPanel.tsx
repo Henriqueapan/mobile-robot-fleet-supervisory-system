@@ -2,10 +2,10 @@ import { ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type {
-  IRobotState,
-  IRobotStatus,
+  RobotState,
+  RobotStatus,
   RobotCommand,
-  RobotCommandStatus,
+  RobotCommandOverallStatus,
 } from "@/features/types";
 import { cn } from "@/lib/utils";
 import { ROBOT_COMMANDS } from "../constants/commands";
@@ -14,9 +14,9 @@ import { CommandRow } from "./CommandRow";
 
 type RobotCommandPanelProps = {
   robotId: string;
-  robot_state: IRobotState | undefined;
-  robot_status: IRobotStatus | undefined;
-  getStatus: (command: RobotCommand) => RobotCommandStatus | null;
+  robot_state: RobotState | undefined;
+  robot_status: RobotStatus | undefined;
+  getStatus: (command: RobotCommand) => RobotCommandOverallStatus | null;
   getError: (command: RobotCommand) => string | null;
   onSend: (command: RobotCommand) => void;
   onCancel: (command: RobotCommand) => void;

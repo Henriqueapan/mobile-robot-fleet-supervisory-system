@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { IRobotState } from "@/features/types";
+import type { RobotState } from "@/features/types";
 import { Button } from "@/components/ui/button";
 import { worldToSvg } from "../lib/court-geometry";
 import { RobotMarker } from "./RobotMarker";
@@ -19,7 +19,7 @@ import {
 } from "@/features/court-dashboard/constants";
 
 type CourtMapProps = {
-  robots: Record<string, IRobotState>;
+  robots: Record<string, RobotState>;
   selectedRobotId: string | null;
   onSelect: (robotId: string) => void;
 };

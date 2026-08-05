@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import {
   FleetSocketStatus,
-  type ClientInboundMessage,
+  type InboundMessage,
   type FleetSocketStatus as FleetSocketStatusType,
   type FleetStoreState,
 } from "@/features/types";
@@ -41,7 +41,7 @@ export const fleetStore = {
     setState({ status });
   },
 
-  applyMessage(message: ClientInboundMessage) {
+  applyMessage(message: InboundMessage) {
     switch (message.type) {
       case "fleet_state":
         setState({ ...state, robot_states: message.payload });

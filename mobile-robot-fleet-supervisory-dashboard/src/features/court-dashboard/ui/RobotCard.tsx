@@ -1,14 +1,14 @@
 import { Joystick } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { IRobotState, IRobotStatus } from "@/features/types";
+import type { RobotState, RobotStatus } from "@/features/types";
 import { cn } from "@/lib/utils";
 import { readPoseAndSpeeds } from "../lib/read-pose";
 
 type RobotCardProps = {
   robotId: string;
-  robot_state: IRobotState | undefined;
-  robot_status: IRobotStatus;
+  robot_state: RobotState | undefined;
+  robot_status: RobotStatus;
   selected: boolean;
   onSelect: (robotId: string) => void;
   onOpenCommand: (robotId: string) => void;

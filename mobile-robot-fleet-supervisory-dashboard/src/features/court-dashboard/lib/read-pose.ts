@@ -1,4 +1,4 @@
-import type { IRobotPose, IRobotSpeeds, IRobotState } from "@/features/types";
+import type { IRobotPose, IRobotSpeeds, RobotState } from "@/features/types";
 import { asNumber } from "@/lib/utils";
 
 type RobotPoseAndSpeeds = {
@@ -7,9 +7,7 @@ type RobotPoseAndSpeeds = {
 } | null;
 
 /** Defensive read of pose fields from store RobotState. */
-export function readPoseAndSpeeds(
-  robot_state: IRobotState
-): RobotPoseAndSpeeds {
+export function readPoseAndSpeeds(robot_state: RobotState): RobotPoseAndSpeeds {
   const x = asNumber(robot_state.x);
   const y = asNumber(robot_state.y);
   if (x === null || y === null) return null;

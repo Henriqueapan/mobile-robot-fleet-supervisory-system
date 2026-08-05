@@ -2,7 +2,7 @@ import type {
   FleetState,
   FleetStatus,
   RobotCommand,
-  RobotCommandStatus,
+  RobotCommandOverallStatus,
 } from "@/features/types";
 import { RobotCard } from "./RobotCard";
 import { RobotCommandPanel } from "./RobotCommandPanel";
@@ -18,7 +18,7 @@ type FleetAsideProps = {
   getRobotCommandStatus: (
     robotId: string,
     command: RobotCommand
-  ) => RobotCommandStatus | null;
+  ) => RobotCommandOverallStatus | null;
   getRobotCommandError: (
     robotId: string,
     command: RobotCommand
