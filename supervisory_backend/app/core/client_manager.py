@@ -1,6 +1,6 @@
 from typing import Any
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
-from app.models.state import ClientFleetStateMessage, ClientRobotStateMessage
+from app.models.state import ClientFleetStateMessage, ClientFleetStatusMessage, ClientRobotStateMessage
 from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.websockets import WebSocketState
 from app.core.fleet import Fleet
@@ -75,6 +75,16 @@ class ClientManager(IClientBroadcaster):
         )
 
         await websocket.send_json(client_message.model_dump(mode="json"))
+
+        last_known_fleet_status: dict[str, bool] = self._fleet.get_fleet_last_status()
+
+        client_message = ClientFleetStatusMessage(
+          type="fleet_status",
+          payload=last_known_fleet_status
+        )
+
+        await websocket.send_json(client_message.model_dump(mode="json"))
+
       except WebSocketDisconnect:
         self._unregister_client_socket(connection_id)
         print(f"Client {connection_id} could not receive last known fleet state and was disconnected.")

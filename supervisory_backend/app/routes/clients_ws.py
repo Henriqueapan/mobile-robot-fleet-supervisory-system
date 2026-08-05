@@ -14,7 +14,6 @@ client_manager = ClientManager()
 @clients_ws_router.websocket("")
 async def clients_ws(websocket: WebSocket):
     connection_id: str = await client_manager.connect(websocket)
-
     try:
         while True:
             # TODO: In the future, this will listen for input commands from the client.
