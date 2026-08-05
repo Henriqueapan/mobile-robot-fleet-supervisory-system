@@ -1,22 +1,28 @@
-import type { RobotState } from "@/features/types";
-import { readPose } from "../lib/read-pose";
+import type { IRobotState, IRobotStatus } from "@/features/types";
+import { readPoseAndSpeeds } from "../lib/read-pose";
 import { cn } from "@/lib/utils";
 
 type RobotCardProps = {
   robotId: string;
-  robot: RobotState;
+  robot_state: IRobotState;
+  robot_status: IRobotStatus;
   selected: boolean;
   onSelect: (robotId: string) => void;
 };
 
 export function RobotCard({
   robotId,
-  robot,
+  robot_state,
+  robot_status,
   selected,
   onSelect,
 }: RobotCardProps) {
-  const pose = readPose(robot);
-  const online = pose !== null;
+  const poseAndSpeeds = readPoseAndSpeeds(robot_state);
+
+  const pose = poseAndSpeeds?.pose;
+  const speeds = poseAndSpeeds?.speeds;
+
+  const online = robot_status;
 
   return (
     <button
@@ -42,10 +48,15 @@ export function RobotCard({
         </span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {online ? "Online" : "No pose"}
+        {online ? "Online" : "Offline"}
       </p>
       <p className="mt-0.5 font-mono text-xs text-muted-foreground">
         {pose ? `${pose.x.toFixed(1)}, ${pose.y.toFixed(1)} m` : "—"}
+      </p>
+      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+        {speeds
+          ? `${speeds.linear_velocity.toFixed(1)} m/s, ${speeds.angular_velocity.toFixed(1)} rad/s`
+          : "—"}
       </p>
     </button>
   );

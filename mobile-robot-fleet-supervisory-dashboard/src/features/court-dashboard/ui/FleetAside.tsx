@@ -1,18 +1,20 @@
-import type { RobotState } from "@/features/types";
+import type { FleetState, FleetStatus } from "@/features/types";
 import { RobotCard } from "./RobotCard";
 
 type FleetAsideProps = {
-  robots: Record<string, RobotState>;
+  robot_states: FleetState;
+  robot_statuses: FleetStatus;
   selectedRobotId: string | null;
   onSelect: (robotId: string) => void;
 };
 
 export function FleetAside({
-  robots,
+  robot_states,
+  robot_statuses,
   selectedRobotId,
   onSelect,
 }: FleetAsideProps) {
-  const ids = Object.keys(robots);
+  const ids = Object.keys(robot_statuses);
 
   return (
     <aside className="flex w-full flex-col border-t border-border bg-background md:w-72 md:shrink-0 md:border-t-0 md:border-l">
@@ -32,7 +34,8 @@ export function FleetAside({
             <RobotCard
               key={id}
               robotId={id}
-              robot={robots[id]}
+              robot_state={robot_states[id]}
+              robot_status={robot_statuses[id]}
               selected={selectedRobotId === id}
               onSelect={onSelect}
             />

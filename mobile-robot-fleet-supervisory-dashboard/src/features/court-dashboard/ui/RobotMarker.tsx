@@ -1,10 +1,10 @@
-import type { RobotState } from "@/features/types";
+import type { IRobotState } from "@/features/types";
 import { worldToSvg } from "../lib/court-geometry";
-import { readPose } from "../lib/read-pose";
+import { readPoseAndSpeeds } from "../lib/read-pose";
 
 type RobotMarkerProps = {
   robotId: string;
-  robot: RobotState;
+  robot: IRobotState;
   selected: boolean;
   onSelect: (robotId: string) => void;
 };
@@ -15,7 +15,7 @@ export function RobotMarker({
   selected,
   onSelect,
 }: RobotMarkerProps) {
-  const pose = readPose(robot);
+  const { pose } = readPoseAndSpeeds(robot) ?? {};
   if (!pose) return null;
 
   const { x, y } = worldToSvg(pose.x, pose.y);
