@@ -1,4 +1,5 @@
 from typing import Any
+from app.models.command import RobotCommandAckMessage
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
 from app.models.state import ClientFleetStateMessage, ClientFleetStatusMessage, ClientRobotStateMessage
 from fastapi import WebSocket, WebSocketDisconnect
@@ -6,6 +7,7 @@ from fastapi.websockets import WebSocketState
 from app.core.fleet import Fleet
 from app.core.interfaces.client_broadcaster import IClientBroadcaster
 from app.models.telemetry import TelemetryMessage
+from app.models.messages import ClientInboundMessage
 
 
 class ClientManager(IClientBroadcaster):
@@ -89,7 +91,7 @@ class ClientManager(IClientBroadcaster):
         self._unregister_client_socket(connection_id)
         print(f"Client {connection_id} could not receive last known fleet state and was disconnected.")
 
-    async def disconnect(self, connection_id: str):
+    async def disconnect(self, connection_id: str, close_code: int = 1000, close_reason: str = "Requested disconnect"):
       if connection_id not in self._active_client_sockets:
         raise ValueError(f"Client {connection_id} is not connected.")
 
@@ -97,7 +99,7 @@ class ClientManager(IClientBroadcaster):
 
       if socket and socket.client_state == WebSocketState.CONNECTED:
         try:
-          await socket.close()
+          await socket.close(code=close_code, reason=close_reason)
         except WebSocketDisconnect:
           pass
         finally:
@@ -170,3 +172,33 @@ class ClientManager(IClientBroadcaster):
           except WebSocketDisconnect:
             self._unregister_client_socket(connection_id)
             print(f"Client {connection_id} could not receive robot state update and was disconnected.")
+
+    async def broadcast_robot_command_ack_update(self, message: RobotCommandAckMessage):
+      """
+      Broadcasts a robot command acknowledgement update to all connected clients.
+      Args:
+        message: The robot command acknowledgement message to broadcast.
+      Returns:
+        None
+      """
+      for connection_id, socket in self._active_client_sockets.items():
+        if socket.client_state == WebSocketState.CONNECTED:
+          try:
+            await socket.send_json(message.model_dump(mode="json"))
+          except WebSocketDisconnect:
+            self._unregister_client_socket(connection_id)
+            print(f"Client {connection_id} could not receive robot command acknowledgement update and was disconnected.")
+
+    async def ingest_client_message(self, message: ClientInboundMessage):
+      """
+      Ingests a client message and handles it accordingly. Pure function.
+      Args:
+        message: The client message to ingest.
+      Returns:
+        None
+      """
+      match message.type:
+        case "robot_command":
+          await self._fleet.handle_robot_command(message.robot_id, message.command)
+        case _:
+          raise ValueError(f"Invalid client message type: {message.type}")

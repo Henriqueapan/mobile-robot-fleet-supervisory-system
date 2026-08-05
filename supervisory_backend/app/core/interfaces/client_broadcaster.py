@@ -1,6 +1,7 @@
 # app/core/interfaces.py
 from abc import ABC, abstractmethod
 
+from app.models.command import RobotCommandAckMessage
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
 from app.models.state import ClientFleetStateMessage, ClientRobotStateMessage
 from app.models.telemetry import TelemetryMessage
@@ -47,6 +48,17 @@ class IClientBroadcaster(ABC):
       Args:
         robot_id: The ID of the robot to broadcast the state of.
         message: The robot state (telemetry) message to broadcast.
+      Returns:
+        None
+      """
+      pass
+
+    @abstractmethod
+    async def broadcast_robot_command_ack_update(self, message: RobotCommandAckMessage):
+      """
+      Broadcasts a robot command acknowledgement update to all connected clients.
+      Args:
+        message: The robot command acknowledgement message to broadcast.
       Returns:
         None
       """
