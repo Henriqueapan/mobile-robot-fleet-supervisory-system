@@ -13,6 +13,7 @@ let state: FleetStoreState = {
   status: FleetSocketStatus.DISCONNECTED,
   robot_states: {},
   robot_statuses: {},
+  robot_commands: {},
 };
 
 const listeners = new Set<Listener>();
@@ -83,9 +84,78 @@ export const fleetStore = {
         });
         break;
       }
+      case "robot_command_ack": {
+        const robotId = message.robot_id;
+        const command = message.payload.command;
+
+        if (!robotId || !command) return;
+
+        const commandState = state.robot_commands[robotId]?.[command];
+        if (!commandState) return;
+
+        setState({
+          robot_commands: {
+            ...state.robot_commands,
+            [robotId]: {
+              ...state.robot_commands[robotId],
+              [command]: {
+                ...commandState,
+                acknowledged: message.payload.acknowledged,
+                error: message.payload.error ?? null, // Could be undefined if the command was acknowledged successfully.
+              },
+            },
+          },
+        });
+        break;
+      }
       default:
         break;
     }
+  },
+
+  /**
+   * Sets the current command for a robot to the given value.
+   * @param robot_id - The ID of the robot to set the command for.
+   * @param command - The command to set.
+   * @remarks Resets the acknowledged and error fields.
+   * @todo Add a type hint for the command.
+   */
+  setCommand(robot_id: string, command: string) {
+    setState({
+      robot_commands: {
+        ...state.robot_commands,
+        [robot_id]: {
+          ...state.robot_commands[robot_id],
+          [command]: {
+            acknowledged: false,
+            error: null,
+            cancelled: false,
+          },
+        },
+      },
+    });
+  },
+
+  /**
+   * Cancels a command for a robot.
+   * @param robot_id - The ID of the robot to cancel the command for.
+   * @param command - The command to cancel.
+   * @remarks Sets the cancelled field to true.
+   * @todo Add a type hint for the command.
+   */
+  cancelCommand(robot_id: string, command: string) {
+    setState({
+      robot_commands: {
+        ...state.robot_commands,
+        [robot_id]: {
+          ...state.robot_commands[robot_id],
+          [command]: {
+            ...state.robot_commands[robot_id]?.[command],
+            cancelled: true,
+          },
+        },
+      },
+    });
   },
 
   reset() {
@@ -93,6 +163,7 @@ export const fleetStore = {
       status: FleetSocketStatus.DISCONNECTED,
       robot_states: {},
       robot_statuses: {},
+      robot_commands: {},
     });
   },
 };

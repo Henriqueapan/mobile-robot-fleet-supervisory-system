@@ -76,15 +76,15 @@ export type RobotOfflineMessage = {
 };
 
 /**
- * Planned `command_ack`.
- * Tighten when the backend model lands.
+ * Planned `robot_command_ack`.
  */
-export type CommandAckMessage = {
-  type: "command_ack";
+export type RobotCommand = "start" | "stop";
+export type RobotCommandAckMessage = {
+  type: "robot_command_ack";
   robot_id: string;
   payload: {
-    command_id: string;
-    status: "ok" | "error";
+    command: RobotCommand;
+    acknowledged: boolean;
     error?: string | null;
   };
 };
@@ -99,7 +99,7 @@ export type ClientInboundMessage =
   | ClientRobotStateMessage
   | RobotOnlineMessage
   | RobotOfflineMessage
-  | CommandAckMessage;
+  | RobotCommandAckMessage;
 
 export type ClientInboundMessageType = ClientInboundMessage["type"];
 
@@ -107,19 +107,32 @@ export type ClientInboundMessageType = ClientInboundMessage["type"];
 // Dashboard store / socket helpers (frontend-only)
 // ---------------------------------------------------------------------------
 
+export interface IRobotCommand {
+  acknowledged: boolean;
+  error: string | null;
+  cancelled: boolean; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+}
+
+export interface IRobotCommands {
+  [robot_id: string]: {
+    [command: string]: IRobotCommand;
+  };
+}
+
 export type FleetStoreState = {
   status: FleetSocketStatus;
   robot_states: FleetState;
   robot_statuses: FleetStatus;
+  robot_commands: IRobotCommands;
 };
 
 export type FleetSocketListener = (message: ClientInboundMessage) => void;
 
-export type SvgPoint = { x: number; y: number };
-
 // ---------------------------------------------------------------------------
 // UI types
 // ---------------------------------------------------------------------------
+
+export type SvgPoint = { x: number; y: number };
 
 export interface IRobotPose {
   x: number;
@@ -132,3 +145,5 @@ export interface IRobotSpeeds {
   linear_velocity: number;
   angular_velocity: number;
 }
+
+export type RobotCommandStatus = "pending" | "success" | "error" | "cancelled";

@@ -158,4 +158,16 @@ export class FleetWebSocketClient {
       return FleetSocketStatusEnum.ERROR;
     }
   }
+
+  public sendRobotCommand(robot_id: string, command: string): void {
+    if (this.socket) {
+      this.socket.send(
+        JSON.stringify({
+          type: "robot_command",
+          robot_id,
+          command,
+        })
+      );
+    }
+  }
 }
