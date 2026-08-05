@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 
 """
 Singleton class that manages the fleet of robot agents.
+TODO: Rename this to fleet_manager, and the class to FleetManager.
 
 This class is responsible for:
 - Managing the connection of robot agents to the fleet.
@@ -21,9 +22,16 @@ This class is responsible for:
 class Fleet:
     _instance = None # Singleton instance
     _initialized: bool = False
-    _robot_fleet_last_state: dict[str, TelemetryMessage]
     _client_broadcaster: IClientBroadcaster
     _agent_inbound_message_adapter: TypeAdapter[AgentInboundMessage]
+    
+    # Last known state (position, pose, etc.) per robot; intentionally retained after disconnect so the
+    # dashboard can keep showing the last position.
+    _robot_fleet_last_state: dict[str, TelemetryMessage]
+
+    # Last known connection status per robot; intentionally retained after disconnect so the
+    # dashboard can keep showing the last connection status.
+    _robot_fleet_last_status: dict[str, bool]
 
     _fleet_broadcast_interval: float = 500 # Milliseconds
     _last_fleet_broadcast_datetime: datetime
@@ -45,7 +53,12 @@ class Fleet:
         # Last known pose per robot; intentionally retained after disconnect so the
         # dashboard can keep showing the last position.
         self._robot_fleet_last_state: dict[str, TelemetryMessage] = {}
-        self._agent_inbound_message_adapter = TypeAdapter(AgentInboundMessage)
+
+        # Last known connection status per robot; intentionally retained after disconnect so the
+        # dashboard can keep showing the last connection status.
+        self._robot_fleet_last_status: dict[str, bool] = {}
+
+        self._agent_inbound_message_adapter = TypeAdapter[AgentInboundMessage](AgentInboundMessage)
 
         self._fleet_broadcast_interval = fleet_broadcast_interval
         self._last_fleet_broadcast_datetime = datetime.now(timezone.utc)
@@ -71,6 +84,15 @@ class Fleet:
         """
         return self._robot_fleet_last_state
 
+    def get_fleet_last_status(self) -> dict[str, bool]:
+        """
+        Returns the last status of the fleet.
+
+        Returns:
+            A dictionary containing the last status of the fleet, keyed by robot ID and valued by a boolean indicating if the robot is online.
+        """
+        return self._robot_fleet_last_status
+
     def _add_robot_agent_socket(self, robot_id: str, socket: WebSocket):
         if robot_id in self._robot_agent_sockets:
             print(f"Robot {robot_id} already has an agent socket. Skipping registration.")
@@ -93,9 +115,12 @@ class Fleet:
     def _update_robot_fleet_last_state(self, robot_id: str, state: TelemetryMessage):
         self._robot_fleet_last_state[robot_id] = state
 
+    def _update_robot_fleet_last_status(self, robot_id: str, status: bool):
+        self._robot_fleet_last_status[robot_id] = status
+
     async def _handle_robot_register(self, robot_id: str, socket: WebSocket):
         self._add_robot_agent_socket(robot_id, socket)
-        self._update_robot_last_seen(robot_id)
+        self._update_robot_fleet_last_status(robot_id, True)
 
         fleet_message = RobotOnlineMessage(
             type="robot_online",
@@ -128,6 +153,8 @@ class Fleet:
                 pass
             finally:
                 print(f"Robot {robot_id} was unregistered from the fleet.")
+
+        self._update_robot_fleet_last_status(robot_id, False)
 
         fleet_message = RobotOfflineMessage(
             type="robot_offline",

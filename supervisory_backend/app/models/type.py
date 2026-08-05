@@ -11,4 +11,4 @@ CommandMessageType = Literal["command"]
 
 # -------------------------------------------------------------
 # Client outbound message types
-ClientOutboundMessageType = Literal["fleet_state", "robot_state", "robot_online", "robot_offline", "command_ack"]
+ClientOutboundMessageType = Literal["fleet_state", "fleet_status", "robot_state", "robot_online", "robot_offline", "command_ack"]

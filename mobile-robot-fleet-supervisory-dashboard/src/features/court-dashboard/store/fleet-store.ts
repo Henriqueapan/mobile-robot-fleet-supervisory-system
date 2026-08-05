@@ -5,14 +5,14 @@ import {
   type ClientInboundMessage,
   type FleetSocketStatus as FleetSocketStatusType,
   type FleetStoreState,
-  type RobotState,
 } from "@/features/types";
 
 type Listener = () => void;
 
 let state: FleetStoreState = {
   status: FleetSocketStatus.DISCONNECTED,
-  robots: {},
+  robot_states: {},
+  robot_statuses: {},
 };
 
 const listeners = new Set<Listener>();
@@ -43,15 +43,30 @@ export const fleetStore = {
   applyMessage(message: ClientInboundMessage) {
     switch (message.type) {
       case "fleet_state":
-        setState({ robots: message.payload as Record<string, RobotState> });
+        setState({ ...state, robot_states: message.payload });
+        break;
+      case "fleet_status":
+        setState({ ...state, robot_statuses: message.payload });
         break;
       case "robot_state": {
         const robotId = message.robot_id;
         if (!robotId) return;
         setState({
-          robots: {
-            ...state.robots,
-            [robotId]: { ...state.robots[robotId], ...message.payload },
+          robot_states: {
+            ...state.robot_states,
+            [robotId]: { ...state.robot_states[robotId], ...message.payload },
+          },
+        });
+        break;
+      }
+      case "robot_online": {
+        const robotId = message.robot_id;
+        if (!robotId) return;
+        setState({
+          ...state,
+          robot_statuses: {
+            ...state.robot_statuses,
+            [robotId]: true,
           },
         });
         break;
@@ -59,8 +74,13 @@ export const fleetStore = {
       case "robot_offline": {
         const robotId = message.robot_id;
         if (!robotId) return;
-        const { [robotId]: _, ...rest } = state.robots;
-        setState({ robots: rest });
+        setState({
+          ...state,
+          robot_statuses: {
+            ...state.robot_statuses,
+            [robotId]: false,
+          },
+        });
         break;
       }
       default:
@@ -71,7 +91,8 @@ export const fleetStore = {
   reset() {
     setState({
       status: FleetSocketStatus.DISCONNECTED,
-      robots: {},
+      robot_states: {},
+      robot_statuses: {},
     });
   },
 };

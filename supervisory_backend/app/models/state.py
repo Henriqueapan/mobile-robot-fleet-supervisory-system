@@ -3,6 +3,7 @@ from app.models.telemetry import TelemetryMessage
 from pydantic import BaseModel, Field
 
 FleetStatePayload = dict[str, TelemetryMessage]
+FleetStatusPayload = dict[str, bool]
 
 class ClientFleetStateMessage(BaseModel):
     type: Literal["fleet_state"]
@@ -16,3 +17,7 @@ class ClientRobotStateMessage(BaseModel):
 class AgentFleetStateMessage(BaseModel):
     type: Literal["fleet_state"]
     payload: FleetStatePayload = Field(description="Telemetry data for the fleet")
+
+class ClientFleetStatusMessage(BaseModel):
+    type: Literal["fleet_status"]
+    payload: FleetStatusPayload = Field(description="Connection status data for the robots in the fleet")

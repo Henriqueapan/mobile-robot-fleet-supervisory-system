@@ -37,6 +37,7 @@ export function useFleetSocket() {
 
   return {
     status: fleetStoreState.status,
-    robots: fleetStoreState.robots,
+    robot_states: fleetStoreState.robot_states,
+    robot_statuses: fleetStoreState.robot_statuses,
   };
 }
