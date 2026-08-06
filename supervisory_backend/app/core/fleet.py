@@ -251,19 +251,20 @@ class Fleet:
                 continue
         self._last_fleet_broadcast_datetime = now
 
-    async def broadcast_fleet_state_to_clients(self):
+    async def broadcast_fleet_state_to_clients(self, force: bool = False):
         """
         Broadcasts the fleet state to all connected clients.
 
         Args:
             fleet_state: The fleet state to broadcast.
+            force: If True, the client_broadcaster will broadcast the message even if the last broadcast was less than the broadcast interval ago.
         """
         client_message = ClientFleetStateMessage(
             type="fleet_state",
             payload=self._robot_fleet_last_state
         )
 
-        await self._client_broadcaster.broadcast_fleet_state_update(client_message)
+        await self._client_broadcaster.broadcast_fleet_state_update(client_message, force)
 
     async def broadcast_robot_online_to_clients(self, robot_id: str):
 

@@ -8,6 +8,7 @@ from app.core.fleet import Fleet
 from app.core.interfaces.client_broadcaster import IClientBroadcaster
 from app.models.telemetry import TelemetryMessage
 from app.models.messages import ClientInboundMessage
+from datetime import datetime, timedelta, timezone
 
 
 class ClientManager(IClientBroadcaster):
@@ -16,13 +17,15 @@ class ClientManager(IClientBroadcaster):
     _initialized: bool = False
     _fleet: Fleet
     _id_sequence: int
+    _fleet_state_broadcast_interval: float = 500 # Milliseconds
+    _last_fleet_state_broadcast_datetime: datetime
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
         return cls._instance
 
-    def __init__(self):
+    def __init__(self, broadcast_interval: float = 500):
         if self._initialized:
             return
 
@@ -30,6 +33,9 @@ class ClientManager(IClientBroadcaster):
         self._fleet = Fleet()
         self._id_sequence = 0
         self._initialized = True
+
+        self._fleet_state_broadcast_interval = broadcast_interval
+        self._last_fleet_state_broadcast_datetime = datetime.now(timezone.utc)
 
     def _generate_connection_id(self, host: str, port: int) -> str:
       """
@@ -105,15 +111,19 @@ class ClientManager(IClientBroadcaster):
         finally:
           print(f"Client {connection_id} was disconnected.")
           
-    async def broadcast_fleet_state_update(self, message: ClientFleetStateMessage):
+    async def broadcast_fleet_state_update(self, message: ClientFleetStateMessage, force: bool = False):
       """
       Broadcasts a fleet state update to all connected clients.
       Args:
         message: The fleet state message to broadcast.
-
+        force: If True, the message will be broadcasted even if the last broadcast was less than the broadcast interval ago.
       Returns:
         None
       """
+
+      now = datetime.now(timezone.utc)
+      if not force and now - self._last_fleet_state_broadcast_datetime < timedelta(milliseconds=self._fleet_state_broadcast_interval):
+          return
 
       for connection_id, socket in self._active_client_sockets.items():
         if socket.client_state == WebSocketState.CONNECTED:
