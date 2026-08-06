@@ -107,13 +107,6 @@ export type InboundMessageType = InboundMessage["type"];
 // Dashboard store / socket helpers (frontend-only)
 // ---------------------------------------------------------------------------
 
-// export interface IRobotCommandStatus {
-//   acknowledged: boolean;
-//   error: string | null;
-//   cancelled: boolean; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
-//   timeout_id: number | null; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
-// }
-
 // Possible states: acknowledged with(out) error; cancelled (doesn't matter if acknowledged or not, error or not)
 export type RobotCommandStatus =
   | {
