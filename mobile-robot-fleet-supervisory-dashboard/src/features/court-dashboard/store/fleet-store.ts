@@ -5,7 +5,10 @@ import {
   type InboundMessage,
   type FleetSocketStatus as FleetSocketStatusType,
   type FleetStoreState,
+  type RobotCommand,
+  type RobotCommandStatus,
 } from "@/features/types";
+import { COMMAND_UI_EXPIRATION_TIME_MS } from "../constants/commands";
 
 type Listener = () => void;
 
@@ -25,6 +28,30 @@ function emit() {
 function setState(partial: Partial<FleetStoreState>) {
   state = { ...state, ...partial };
   emit();
+}
+
+/**
+ * Sets a timeout to clear the command status for the given robot_id and command after {@link COMMAND_UI_EXPIRATION_TIME_MS} seconds.
+ * It is not desired to keep a resolution status after a certain amount of time to avoid UI clutter.
+ * @param robotId - The ID of the robot to clear the command status for.
+ * @param command - The command to clear the command status for.
+ * @returns The timeout ID.
+ */
+function setCommandStatusUIExpirationTimeout(
+  robotId: string,
+  command: RobotCommand
+) {
+  return globalThis.setTimeout(() => {
+    setState({
+      robot_commands: {
+        ...state.robot_commands,
+        [robotId]: {
+          ...state.robot_commands[robotId],
+          [command]: null,
+        },
+      },
+    });
+  }, COMMAND_UI_EXPIRATION_TIME_MS);
 }
 
 export const fleetStore = {
@@ -93,16 +120,23 @@ export const fleetStore = {
         const commandState = state.robot_commands[robotId]?.[command];
         if (!commandState) return;
 
+        let newTimeoutId: number | null = null;
+
+        commandState.acknowledged = message.payload.acknowledged;
+        commandState.error = message.payload.error ?? null; // Could be undefined if the command was acknowledged successfully.
+
+        if (!commandState.cancelled && commandState.acknowledged) {
+          newTimeoutId = setCommandStatusUIExpirationTimeout(robotId, command);
+        }
+
+        commandState.timeout_id = newTimeoutId;
+
         setState({
           robot_commands: {
             ...state.robot_commands,
             [robotId]: {
               ...state.robot_commands[robotId],
-              [command]: {
-                ...commandState,
-                acknowledged: message.payload.acknowledged,
-                error: message.payload.error ?? null, // Could be undefined if the command was acknowledged successfully.
-              },
+              [command]: commandState,
             },
           },
         });
@@ -118,19 +152,21 @@ export const fleetStore = {
    * @param robot_id - The ID of the robot to set the command for.
    * @param command - The command to set.
    * @remarks Resets the acknowledged and error fields.
-   * @todo Add a type hint for the command.
    */
-  setCommand(robot_id: string, command: string) {
+  setCommand(robot_id: string, command: RobotCommand) {
+    const newCommandStatus: RobotCommandStatus = {
+      acknowledged: false,
+      error: null,
+      cancelled: false,
+      timeout_id: null,
+    };
+
     setState({
       robot_commands: {
         ...state.robot_commands,
         [robot_id]: {
           ...state.robot_commands[robot_id],
-          [command]: {
-            acknowledged: false,
-            error: null,
-            cancelled: false,
-          },
+          [command]: newCommandStatus,
         },
       },
     });
@@ -141,18 +177,22 @@ export const fleetStore = {
    * @param robot_id - The ID of the robot to cancel the command for.
    * @param command - The command to cancel.
    * @remarks Sets the cancelled field to true.
-   * @todo Add a type hint for the command.
    */
-  cancelCommand(robot_id: string, command: string) {
+  cancelCommand(robot_id: string, command: RobotCommand) {
+    const commandState = state.robot_commands[robot_id]?.[command];
+    if (!commandState) return;
+
+    const timeout_id = setCommandStatusUIExpirationTimeout(robot_id, command);
+
+    commandState.cancelled = true;
+    commandState.timeout_id = timeout_id;
+
     setState({
       robot_commands: {
         ...state.robot_commands,
         [robot_id]: {
           ...state.robot_commands[robot_id],
-          [command]: {
-            ...state.robot_commands[robot_id]?.[command],
-            cancelled: true,
-          },
+          [command]: commandState,
         },
       },
     });
@@ -173,9 +213,9 @@ export function useFleetStore<T>(selector: (state: FleetStoreState) => T): T;
 export function useFleetStore<T>(
   selector?: (state: FleetStoreState) => T
 ): FleetStoreState | T {
-  const snapshot = useSyncExternalStore(
+  const snapshot = useSyncExternalStore<FleetStoreState | T>(
     fleetStore.subscribe,
-    fleetStore.getSnapshot
+    selector ? () => selector(fleetStore.getSnapshot()) : fleetStore.getSnapshot
   );
-  return selector ? selector(snapshot) : snapshot;
+  return snapshot;
 }

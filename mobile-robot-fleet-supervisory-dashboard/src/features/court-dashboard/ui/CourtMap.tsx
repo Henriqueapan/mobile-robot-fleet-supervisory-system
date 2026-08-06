@@ -1,8 +1,5 @@
 import { useMemo, useState } from "react";
-import type { RobotState } from "@/features/types";
 import { Button } from "@/components/ui/button";
-import { worldToSvg } from "../lib/court-geometry";
-import { RobotMarker } from "./RobotMarker";
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -17,9 +14,11 @@ import {
   SINGLES_SIDELINE_Y0,
   SINGLES_SIDELINE_Y1,
 } from "@/features/court-dashboard/constants";
+import { worldToSvg } from "../lib/court-geometry";
+import { useFleetStore } from "../store/fleet-store";
+import { RobotMarker } from "./RobotMarker";
 
 type CourtMapProps = {
-  robots: Record<string, RobotState>;
   selectedRobotId: string | null;
   onSelect: (robotId: string) => void;
 };
@@ -41,7 +40,8 @@ function line(x1: number, y1: number, x2: number, y2: number, key: string) {
   );
 }
 
-export function CourtMap({ robots, selectedRobotId, onSelect }: CourtMapProps) {
+export function CourtMap({ selectedRobotId, onSelect }: CourtMapProps) {
+  const robots = useFleetStore((state) => state.robot_states);
   const [zoom, setZoom] = useState(1);
 
   const viewBox = useMemo(() => {

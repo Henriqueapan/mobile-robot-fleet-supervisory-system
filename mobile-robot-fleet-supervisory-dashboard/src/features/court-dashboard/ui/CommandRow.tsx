@@ -78,7 +78,7 @@ export function CommandRow({
             status === "success" && "text-emerald-600 dark:text-emerald-400",
             status === "error" && "text-destructive",
             status === "pending" && "text-muted-foreground",
-            status === "cancelled" && "text-muted-foreground"
+            status === "cancelled" && "text-amber-600 dark:text-amber-400"
           )}
         >
           {pending ? (

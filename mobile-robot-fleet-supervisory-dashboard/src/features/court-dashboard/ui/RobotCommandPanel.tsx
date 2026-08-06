@@ -1,23 +1,19 @@
 import { ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type {
-  RobotState,
-  RobotStatus,
-  RobotCommand,
-  RobotCommandOverallStatus,
-} from "@/features/types";
+import type { RobotCommand } from "@/features/types";
 import { cn } from "@/lib/utils";
 import { ROBOT_COMMANDS } from "../constants/commands";
+import {
+  getRobotCommandError,
+  getRobotCommandStatus,
+} from "../lib/robot-command-status";
 import { readPoseAndSpeeds } from "../lib/read-pose";
+import { useFleetStore } from "../store/fleet-store";
 import { CommandRow } from "./CommandRow";
 
 type RobotCommandPanelProps = {
   robotId: string;
-  robot_state: RobotState | undefined;
-  robot_status: RobotStatus | undefined;
-  getStatus: (command: RobotCommand) => RobotCommandOverallStatus | null;
-  getError: (command: RobotCommand) => string | null;
   onSend: (command: RobotCommand) => void;
   onCancel: (command: RobotCommand) => void;
   onBack: () => void;
@@ -25,14 +21,14 @@ type RobotCommandPanelProps = {
 
 export function RobotCommandPanel({
   robotId,
-  robot_state,
-  robot_status,
-  getStatus,
-  getError,
   onSend,
   onCancel,
   onBack,
 }: RobotCommandPanelProps) {
+  const robot_state = useFleetStore((state) => state.robot_states[robotId]);
+  const robot_status = useFleetStore((state) => state.robot_statuses[robotId]);
+  const robotCommands = useFleetStore((state) => state.robot_commands[robotId]);
+
   const online = Boolean(robot_status);
   const pose = robot_state ? readPoseAndSpeeds(robot_state)?.pose : null;
 
@@ -79,8 +75,8 @@ export function RobotCommandPanel({
           <CommandRow
             key={command}
             command={command}
-            status={getStatus(command)}
-            error={getError(command)}
+            status={getRobotCommandStatus(robotCommands, command)}
+            error={getRobotCommandError(robotCommands, command)}
             online={online}
             onSend={onSend}
             onCancel={onCancel}

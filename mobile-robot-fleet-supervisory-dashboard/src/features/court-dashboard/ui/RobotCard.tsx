@@ -1,14 +1,12 @@
 import { Joystick } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { RobotState, RobotStatus } from "@/features/types";
 import { cn } from "@/lib/utils";
 import { readPoseAndSpeeds } from "../lib/read-pose";
+import { useFleetStore } from "../store/fleet-store";
 
 type RobotCardProps = {
   robotId: string;
-  robot_state: RobotState | undefined;
-  robot_status: RobotStatus;
   selected: boolean;
   onSelect: (robotId: string) => void;
   onOpenCommand: (robotId: string) => void;
@@ -16,12 +14,13 @@ type RobotCardProps = {
 
 export function RobotCard({
   robotId,
-  robot_state,
-  robot_status,
   selected,
   onSelect,
   onOpenCommand,
 }: RobotCardProps) {
+  const robot_state = useFleetStore((state) => state.robot_states[robotId]);
+  const robot_status = useFleetStore((state) => state.robot_statuses[robotId]);
+
   const poseAndSpeeds = robot_state ? readPoseAndSpeeds(robot_state) : null;
 
   const pose = poseAndSpeeds?.pose;
@@ -72,7 +71,7 @@ export function RobotCard({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon-lg"
           aria-label={`Open commands for ${robotId}`}
           onClick={() => onOpenCommand(robotId)}
         >

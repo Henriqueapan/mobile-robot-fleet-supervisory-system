@@ -107,14 +107,36 @@ export type InboundMessageType = InboundMessage["type"];
 // Dashboard store / socket helpers (frontend-only)
 // ---------------------------------------------------------------------------
 
-export interface IRobotCommandStatus {
-  acknowledged: boolean;
-  error: string | null;
-  cancelled: boolean; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
-}
+// export interface IRobotCommandStatus {
+//   acknowledged: boolean;
+//   error: string | null;
+//   cancelled: boolean; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+//   timeout_id: number | null; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+// }
+
+// Possible states: acknowledged with(out) error; cancelled (doesn't matter if acknowledged or not, error or not)
+export type RobotCommandStatus =
+  | {
+      acknowledged: boolean;
+      error: string | null;
+      cancelled: true; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+      timeout_id: number; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+    }
+  | {
+      acknowledged: true;
+      error: string | null;
+      cancelled: false; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+      timeout_id: number; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+    }
+  | {
+      acknowledged: false;
+      error: null;
+      cancelled: false; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+      timeout_id: null; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+    };
 
 export interface IRobotCommands {
-  [robot_id: string]: Record<RobotCommand, IRobotCommandStatus>;
+  [robot_id: string]: Record<RobotCommand, RobotCommandStatus>;
 }
 
 export type FleetStoreState = {

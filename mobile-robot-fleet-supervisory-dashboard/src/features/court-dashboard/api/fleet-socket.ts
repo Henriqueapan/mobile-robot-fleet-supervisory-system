@@ -70,8 +70,8 @@ export class FleetWebSocketClient {
       this.emitStatus(FleetSocketStatusEnum.CONNECTED);
     };
 
-    ws.onerror = (event) => {
-      console.error("Error from fleet socket:", event);
+    ws.onerror = () => {
+      console.error("Error from fleet socket");
       this.emitStatus(FleetSocketStatusEnum.ERROR);
     };
 

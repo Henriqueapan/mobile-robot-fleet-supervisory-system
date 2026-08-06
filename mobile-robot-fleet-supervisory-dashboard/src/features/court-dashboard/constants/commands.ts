@@ -15,3 +15,5 @@ export const ROBOT_COMMAND_META: Record<
     description: "Stop cleaning and return to the charging station",
   },
 };
+
+export const COMMAND_UI_EXPIRATION_TIME_MS = 10000; // 10 seconds

@@ -1,45 +1,28 @@
-import type {
-  FleetState,
-  FleetStatus,
-  RobotCommand,
-  RobotCommandOverallStatus,
-} from "@/features/types";
+import type { RobotCommand } from "@/features/types";
+import { useFleetStore } from "../store/fleet-store";
 import { RobotCard } from "./RobotCard";
 import { RobotCommandPanel } from "./RobotCommandPanel";
 
 type FleetAsideProps = {
-  robot_states: FleetState;
-  robot_statuses: FleetStatus;
   selectedRobotId: string | null;
   commandRobotId: string | null;
   onSelect: (robotId: string) => void;
   onOpenCommand: (robotId: string) => void;
   onCloseCommand: () => void;
-  getRobotCommandStatus: (
-    robotId: string,
-    command: RobotCommand
-  ) => RobotCommandOverallStatus | null;
-  getRobotCommandError: (
-    robotId: string,
-    command: RobotCommand
-  ) => string | null;
   onSendCommand: (robotId: string, command: RobotCommand) => void;
   onCancelCommand: (robotId: string, command: RobotCommand) => void;
 };
 
 export function FleetAside({
-  robot_states,
-  robot_statuses,
   selectedRobotId,
   commandRobotId,
   onSelect,
   onOpenCommand,
   onCloseCommand,
-  getRobotCommandStatus,
-  getRobotCommandError,
   onSendCommand,
   onCancelCommand,
 }: FleetAsideProps) {
+  const robot_statuses = useFleetStore((state) => state.robot_statuses);
   const ids = Object.keys(robot_statuses);
 
   if (commandRobotId) {
@@ -47,12 +30,6 @@ export function FleetAside({
       <aside className="flex w-full flex-col border-t border-border bg-background md:w-72 md:shrink-0 md:border-t-0 md:border-l">
         <RobotCommandPanel
           robotId={commandRobotId}
-          robot_state={robot_states[commandRobotId]}
-          robot_status={robot_statuses[commandRobotId]}
-          getStatus={(command) =>
-            getRobotCommandStatus(commandRobotId, command)
-          }
-          getError={(command) => getRobotCommandError(commandRobotId, command)}
           onSend={(command) => onSendCommand(commandRobotId, command)}
           onCancel={(command) => onCancelCommand(commandRobotId, command)}
           onBack={onCloseCommand}
@@ -78,8 +55,6 @@ export function FleetAside({
             <RobotCard
               key={id}
               robotId={id}
-              robot_state={robot_states[id]}
-              robot_status={robot_statuses[id]}
               selected={selectedRobotId === id}
               onSelect={onSelect}
               onOpenCommand={onOpenCommand}
