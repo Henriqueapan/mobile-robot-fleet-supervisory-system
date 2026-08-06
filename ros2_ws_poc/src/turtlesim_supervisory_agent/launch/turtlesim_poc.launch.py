@@ -26,12 +26,12 @@ def generate_launch_description():
             package='turtlesim_supervisory_agent',
             executable='agent',
             name='supervisory_agent',
-            arguments=['turtle1', 'clockwise', str((1/30) * 1000)],
+            arguments=['turtle1', 'clockwise', str((1/50) * 1000)],
         ),
         Node(
             package='turtlesim_supervisory_agent',
             executable='agent',
             name='supervisory_agent',
-            arguments=['turtle2', 'counterclockwise', str((1/30) * 1000)],
+            arguments=['turtle2', 'counterclockwise', str((1/50) * 1000)],
         ),
     ])
