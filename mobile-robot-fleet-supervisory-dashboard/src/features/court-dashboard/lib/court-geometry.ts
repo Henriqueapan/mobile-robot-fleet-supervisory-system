@@ -1,5 +1,5 @@
 import { COURT_WIDTH_DOUBLES_M } from "../constants";
-import type { SvgPoint } from "@/features/types";
+import type { SvgPoint } from "@/features/court-dashboard/types";
 
 /**
  * Maps court-frame metres (origin bottom-left, +y up) to SVG coords

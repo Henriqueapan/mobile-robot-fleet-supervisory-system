@@ -23,9 +23,9 @@ CLEAN_POINT = COURT_CENTER
 CLEAN_POINT_LINEAR_TOL = 0.1 # metres
 
 DOCK_POINT = (COURT_LENGTH_M / 2, 0)
-DOCK_POINT_LINEAR_TOL = 0.1 # metres
+DOCK_POINT_LINEAR_TOL = 0.05 # metres
 
-ANGULAR_TOL = 0.1 # radians
+ANGULAR_TOL = 0.07 # radians
 
 # Target velocities in m/s and rad/s.
 TARGET_LINEAR_VELOCITY = 0.5
@@ -89,6 +89,7 @@ class TurtlesimAgentNode(Node):
 
         loop.create_task(self.handle_inbound_commands())
 
+    # TODO: use a padding to allow the robot to be outside of the court. Wait until frontend supports this to implement.
     def _remap_to_court_metres(self, x_turtle: float, y_turtle: float) -> tuple[float, float]:
         """Scale turtlesim pose into ITF doubles frame (origin bottom-left)."""
         x_m = (x_turtle / TURTLE_WORLD_X_MAX) * COURT_LENGTH_M
@@ -310,6 +311,8 @@ class TurtlesimAgentNode(Node):
                 self._publish_cmd_vel(0, 0)
             case RobotStatus.IDLE:
                 self._publish_cmd_vel(0, 0)
+            case RobotStatus.HALTED:
+                self._publish_cmd_vel(0, 0)
             case _:
                 self.get_logger().error(f"Unknown robot status: {self.robot_status}")
 
@@ -327,7 +330,7 @@ class TurtlesimAgentNode(Node):
             self.get_logger().info(f"Received command: {command}")
 
             match command:
-                case Command.START:
+                case Command.CLEAN:
                     if self.robot_status in [RobotStatus.MOVING_TO_CLEAN, RobotStatus.CLEANING]:
                         self.get_logger().error(f"Robot is already cleaning or preparing to clean, cannot start. Current status: {self.robot_status}")
                         self.queue_command_acknowledgement(command, True, f"Robot is already cleaning or preparing to clean, cannot start.")
@@ -337,15 +340,24 @@ class TurtlesimAgentNode(Node):
 
                     self.queue_command_acknowledgement(command, True)
                     self.robot_status = RobotStatus.MOVING_TO_CLEAN
-                case Command.STOP:
-                    if self.robot_status in [RobotStatus.MOVING_TO_CHARGING_DOCK, RobotStatus.CHARGING, RobotStatus.IDLE]:
+                case Command.DOCK:
+                    if self.robot_status in [RobotStatus.MOVING_TO_CHARGING_DOCK, RobotStatus.CHARGING]:
                         self.get_logger().error(f"Robot is already charging, preparing to charge or idle, cannot stop. Current status: {self.robot_status}")
                         self.queue_command_acknowledgement(command, True, f"Robot is already charging, preparing to charge or idle, cannot stop.")
                         continue
 
-                    self.get_logger().info("Stopping robot...")
+                    self.get_logger().info("Starting robot docking...")
                     self.queue_command_acknowledgement(command, True)
                     self.robot_status = RobotStatus.MOVING_TO_CHARGING_DOCK
+                case Command.HALT:
+                    if self.robot_status in [RobotStatus.HALTED]:
+                        self.get_logger().error(f"Robot is already halted, cannot halt again. Current status: {self.robot_status}")
+                        self.queue_command_acknowledgement(command, True, f"Robot is already halted, cannot halt again.")
+                        continue
+
+                    self.get_logger().info("Halting robot...")
+                    self.queue_command_acknowledgement(command, True)
+                    self.robot_status = RobotStatus.HALTED
                 case _:
                     self.get_logger().error(f"Unknown command: {command}")
                     self.queue_command_acknowledgement(command, False, f"Unknown command: {command}")

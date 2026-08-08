@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { FleetWebSocketClient } from "../api/fleet-socket";
 import { fleetStore } from "../store/fleet-store";
-import type { RobotCommand } from "@/features/types";
+import type { RobotCommand } from "@/features/court-dashboard/types";
 
 /**
  * Owns the fleet WebSocket lifecycle and command send/cancel APIs.

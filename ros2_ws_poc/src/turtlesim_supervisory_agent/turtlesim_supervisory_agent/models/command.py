@@ -9,5 +9,6 @@ class MetaEnum(EnumMeta):
         return True    
 
 class Command(Enum, metaclass=MetaEnum):
-  START = "start"
-  STOP = "stop"
+  CLEAN = "clean" # begin the cleaning algorithm
+  HALT = "halt" # stop everything and wait for further instructions
+  DOCK = "dock" # go to the docking station and recharge if needed

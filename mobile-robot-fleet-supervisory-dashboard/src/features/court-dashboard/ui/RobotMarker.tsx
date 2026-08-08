@@ -1,4 +1,4 @@
-import type { RobotState } from "@/features/types";
+import type { RobotState } from "@/features/court-dashboard/types";
 import { worldToSvg } from "../lib/court-geometry";
 import { readPoseAndSpeeds } from "../lib/read-pose";
 

@@ -1,7 +1,10 @@
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { RobotCommand, RobotCommandOverallStatus } from "@/features/types";
+import type {
+  RobotCommand,
+  RobotCommandOverallStatus,
+} from "@/features/court-dashboard/types";
 import { cn } from "@/lib/utils";
 import { ROBOT_COMMAND_META } from "../constants/commands";
 

@@ -2,7 +2,7 @@ import type {
   RobotCommand,
   RobotCommandOverallStatus,
   RobotCommandStatus,
-} from "@/features/types";
+} from "@/features/court-dashboard/types";
 
 /**
  * Parses the status of a robot command.

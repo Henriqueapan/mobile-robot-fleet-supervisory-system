@@ -7,7 +7,7 @@ import {
   type FleetStoreState,
   type RobotCommand,
   type RobotCommandStatus,
-} from "@/features/types";
+} from "@/features/court-dashboard/types";
 import { COMMAND_UI_EXPIRATION_TIME_MS } from "../constants/commands";
 
 type Listener = () => void;

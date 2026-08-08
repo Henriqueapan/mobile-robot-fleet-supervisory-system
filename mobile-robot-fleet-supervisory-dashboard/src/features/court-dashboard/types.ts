@@ -78,7 +78,7 @@ export type RobotOfflineMessage = {
 /**
  * Planned `robot_command_ack`.
  */
-export type RobotCommand = "start" | "stop";
+export type RobotCommand = "clean" | "halt" | "dock";
 export type RobotCommandAckMessage = {
   type: "robot_command_ack";
   robot_id: string;

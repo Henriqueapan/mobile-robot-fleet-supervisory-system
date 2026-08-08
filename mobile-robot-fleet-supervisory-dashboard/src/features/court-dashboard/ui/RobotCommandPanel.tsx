@@ -1,7 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import type { RobotCommand } from "@/features/types";
+import type { RobotCommand } from "@/features/court-dashboard/types";
 import { cn } from "@/lib/utils";
 import { ROBOT_COMMANDS } from "../constants/commands";
 import {

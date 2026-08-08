@@ -2,7 +2,7 @@ import {
   type FleetSocketListener,
   type FleetSocketStatus,
   FleetSocketStatus as FleetSocketStatusEnum,
-} from "@/features/types";
+} from "@/features/court-dashboard/types";
 
 type StatusListener = (status: FleetSocketStatus) => void;
 

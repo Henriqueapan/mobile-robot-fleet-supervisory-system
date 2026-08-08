@@ -1,4 +1,4 @@
-import type { IRobotPose, IRobotSpeeds, RobotState } from "@/features/types";
+import type { IRobotPose, IRobotSpeeds, RobotState } from "@/features/court-dashboard/types";
 import { asNumber } from "@/lib/utils";
 
 type RobotPoseAndSpeeds = {

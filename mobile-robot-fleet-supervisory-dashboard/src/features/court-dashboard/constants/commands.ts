@@ -1,18 +1,26 @@
-import type { RobotCommand } from "@/features/types";
+import type { RobotCommand } from "@/features/court-dashboard/types";
 
-export const ROBOT_COMMANDS: readonly RobotCommand[] = ["start", "stop"];
+export const ROBOT_COMMANDS = [
+  "clean",
+  "halt",
+  "dock",
+] as const satisfies readonly RobotCommand[];
 
 export const ROBOT_COMMAND_META: Record<
   RobotCommand,
   { title: string; description: string }
 > = {
-  start: {
-    title: "Start",
+  clean: {
+    title: "Clean",
     description: "Start the cleaning routine",
   },
-  stop: {
-    title: "Stop",
-    description: "Stop cleaning and return to the charging station",
+  halt: {
+    title: "Halt",
+    description: "Stop everything and wait for further instructions",
+  },
+  dock: {
+    title: "Dock",
+    description: "Go to the docking station and recharge if needed",
   },
 };
 

@@ -3,9 +3,10 @@ from pydantic import BaseModel, Field
 
 # -------------------------------------------------------------
 # Robot command types
-# - start: Start the cleaning routine
-# - stop: Stop the cleaning routine and return to the charging station
-RobotCommand = Literal['start', 'stop']
+# - clean: Start the cleaning routine
+# - halt: Stop everything and wait for further instructions
+# - dock: Go to the docking station and recharge if needed
+RobotCommand = Literal['clean', 'halt', 'dock']
 
 class RobotCommandAckPayload(BaseModel):
     command: RobotCommand = Field(description="The command that was acknowledged")
