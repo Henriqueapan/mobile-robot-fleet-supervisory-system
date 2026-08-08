@@ -9,7 +9,7 @@ from fastapi.websockets import WebSocketState
 from app.models.messages import AgentInboundMessage, AgentOutboundMessage
 from app.core.interfaces.client_broadcaster import IClientBroadcaster
 from pydantic import TypeAdapter
-
+from app.exceptions.base import RobotAgentNotConnectedException, RobotAgentNotRegisteredException
 """
 Singleton class that manages the fleet of robot agents.
 TODO: Rename this to fleet_manager, and the class to FleetManager.
@@ -310,8 +310,7 @@ class Fleet:
             command: The command to handle.
         """
         if robot_id not in self._robot_agent_sockets:
-            print(f"Robot {robot_id} is not registered in the fleet, skipping command.")
-            return
+            raise RobotAgentNotRegisteredException(robot_id)
 
         socket: WebSocket = self._robot_agent_sockets[robot_id]
 
@@ -326,3 +325,6 @@ class Fleet:
             except WebSocketDisconnect:
                 print(f"Robot {robot_id} socket disconnected, skipping command and removing from fleet.")
                 await self.unregister_robot_agent(robot_id)
+                raise RobotAgentNotConnectedException(robot_id)
+        else:
+            raise RobotAgentNotConnectedException(robot_id)

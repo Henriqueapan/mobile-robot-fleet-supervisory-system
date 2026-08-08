@@ -107,10 +107,10 @@ export type InboundMessageType = InboundMessage["type"];
 // Dashboard store / socket helpers (frontend-only)
 // ---------------------------------------------------------------------------
 
-// Possible states: acknowledged with(out) error; cancelled (doesn't matter if acknowledged or not, error or not)
+// Possible states: acknowledged; cancelled (doesn't matter if acknowledged or not, error or not)
 export type RobotCommandStatus =
   | {
-      acknowledged: boolean;
+      acknowledged: boolean | null;
       error: string | null;
       cancelled: true; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
       timeout_id: number; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
@@ -123,9 +123,21 @@ export type RobotCommandStatus =
     }
   | {
       acknowledged: false;
+      error: string;
+      cancelled: false; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+      timeout_id: number; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+    }
+  | {
+      acknowledged: null; // The command has not been received by the robot yet.
       error: null;
       cancelled: false; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
       timeout_id: null; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
+    }
+  | {
+      acknowledged: null; // The command has not been received by the robot yet.
+      error: null;
+      cancelled: true; // Only indicates if the UI will respond to the acknowledgement, not if the command was properly sent, received or executed.
+      timeout_id: number; // Timeout ID for the command status, used to clear the command status after it's UI expiration period.
     };
 
 export interface IRobotCommands {

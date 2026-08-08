@@ -1,4 +1,5 @@
 from typing import Any
+from app.exceptions.base import RobotAgentNotConnectedException, RobotAgentNotRegisteredException
 from app.models.command import RobotCommandAckMessage
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
 from app.models.state import ClientFleetStateMessage, ClientFleetStatusMessage, ClientRobotStateMessage
@@ -209,6 +210,18 @@ class ClientManager(IClientBroadcaster):
       """
       match message.type:
         case "robot_command":
-          await self._fleet.handle_robot_command(message.robot_id, message.command)
+          try:
+            await self._fleet.handle_robot_command(message.robot_id, message.command)
+          except (RobotAgentNotRegisteredException, RobotAgentNotConnectedException) as e:
+            print(f"Error handling robot command: {e.message}")
+            await self.broadcast_robot_command_ack_update(RobotCommandAckMessage(
+              type="robot_command_ack",
+              robot_id=message.robot_id,
+              payload={
+                "command": message.command,
+                "acknowledged": False,
+                "error": e.message
+              }
+            ))
         case _:
           raise ValueError(f"Invalid client message type: {message.type}")

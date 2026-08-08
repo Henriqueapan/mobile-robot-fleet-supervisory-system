@@ -13,16 +13,13 @@ export function parseRobotCommandStatus(
   commandState: RobotCommandStatus
 ): RobotCommandOverallStatus {
   if (commandState.cancelled) return "cancelled";
+  if (commandState.acknowledged === null) return "pending";
+
   if (commandState.acknowledged) {
-    switch (commandState.error) {
-      case null:
-        return "success";
-      default:
-        return "error";
-    }
+    return "success";
   }
 
-  return "pending";
+  return "error";
 }
 
 /**

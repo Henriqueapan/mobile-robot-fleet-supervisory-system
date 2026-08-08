@@ -332,8 +332,8 @@ class TurtlesimAgentNode(Node):
             match command:
                 case Command.CLEAN:
                     if self.robot_status in [RobotStatus.MOVING_TO_CLEAN, RobotStatus.CLEANING]:
-                        self.get_logger().error(f"Robot is already cleaning or preparing to clean, cannot start. Current status: {self.robot_status}")
-                        self.queue_command_acknowledgement(command, True, f"Robot is already cleaning or preparing to clean, cannot start.")
+                        self.get_logger().error(f"Robot is already cleaning or preparing to clean, cannot start cleaning again. Current status: {self.robot_status}")
+                        self.queue_command_acknowledgement(command, False, f"Robot is already cleaning or preparing to clean, cannot start cleaning again.")
                         continue
 
                     self.get_logger().info("Starting robot...")
@@ -342,8 +342,8 @@ class TurtlesimAgentNode(Node):
                     self.robot_status = RobotStatus.MOVING_TO_CLEAN
                 case Command.DOCK:
                     if self.robot_status in [RobotStatus.MOVING_TO_CHARGING_DOCK, RobotStatus.CHARGING]:
-                        self.get_logger().error(f"Robot is already charging, preparing to charge or idle, cannot stop. Current status: {self.robot_status}")
-                        self.queue_command_acknowledgement(command, True, f"Robot is already charging, preparing to charge or idle, cannot stop.")
+                        self.get_logger().error(f"Robot is already charging or preparing to charge, cannot dock again. Current status: {self.robot_status}")
+                        self.queue_command_acknowledgement(command, False, f"Robot is already charging or preparing to charge, cannot dock again.")
                         continue
 
                     self.get_logger().info("Starting robot docking...")
@@ -352,7 +352,7 @@ class TurtlesimAgentNode(Node):
                 case Command.HALT:
                     if self.robot_status in [RobotStatus.HALTED]:
                         self.get_logger().error(f"Robot is already halted, cannot halt again. Current status: {self.robot_status}")
-                        self.queue_command_acknowledgement(command, True, f"Robot is already halted, cannot halt again.")
+                        self.queue_command_acknowledgement(command, False, f"Robot is already halted, cannot halt again.")
                         continue
 
                     self.get_logger().info("Halting robot...")

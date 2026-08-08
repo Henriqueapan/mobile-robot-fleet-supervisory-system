@@ -125,7 +125,7 @@ export const fleetStore = {
         commandState.acknowledged = message.payload.acknowledged;
         commandState.error = message.payload.error ?? null; // Could be undefined if the command was acknowledged successfully.
 
-        if (!commandState.cancelled && commandState.acknowledged) {
+        if (!commandState.cancelled) {
           newTimeoutId = setCommandStatusUIExpirationTimeout(robotId, command);
         }
 
@@ -155,7 +155,7 @@ export const fleetStore = {
    */
   setCommand(robot_id: string, command: RobotCommand) {
     const newCommandStatus: RobotCommandStatus = {
-      acknowledged: false,
+      acknowledged: null,
       error: null,
       cancelled: false,
       timeout_id: null,
