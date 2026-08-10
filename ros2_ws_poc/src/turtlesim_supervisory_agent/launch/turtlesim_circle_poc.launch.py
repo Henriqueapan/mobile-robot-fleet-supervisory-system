@@ -37,7 +37,10 @@ def generate_launch_description():
                 '/turtle1/cmd_vel', 'geometry_msgs/msg/Twist',
                 circle_cmd_vel_turtle1,
             ],
-            output='screen',
+            output={
+                'stdout': 'log',
+                'stderr': 'screen'
+            }
         ),
         ExecuteProcess(
             cmd=[
@@ -45,7 +48,10 @@ def generate_launch_description():
                 '/turtle2/cmd_vel', 'geometry_msgs/msg/Twist',
                 circle_cmd_vel_turtle2,
             ],
-            output='screen',
+            output={
+                'stdout': 'log',
+                'stderr': 'screen'
+            }
         ),
         Node(
             package='turtlesim_supervisory_agent',

@@ -1,12 +1,12 @@
-import type { FleetSocketStatus } from "@/features/types";
 import { statusDot, statusLabel } from "@/features/court-dashboard/constants";
+import { useFleetStore } from "../store/fleet-store";
 
-type DashboardHeaderProps = {
-  status: FleetSocketStatus;
-  robotCount: number;
-};
+export function DashboardHeader() {
+  const status = useFleetStore((state) => state.status);
+  const robotCount = useFleetStore(
+    (state) => Object.keys(state.robot_statuses).length
+  );
 
-export function DashboardHeader({ status, robotCount }: DashboardHeaderProps) {
   return (
     <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
       <div className="flex items-center gap-3">

@@ -2,7 +2,7 @@ import {
   type FleetSocketListener,
   type FleetSocketStatus,
   FleetSocketStatus as FleetSocketStatusEnum,
-} from "@/features/types";
+} from "@/features/court-dashboard/types";
 
 type StatusListener = (status: FleetSocketStatus) => void;
 
@@ -70,8 +70,8 @@ export class FleetWebSocketClient {
       this.emitStatus(FleetSocketStatusEnum.CONNECTED);
     };
 
-    ws.onerror = (event) => {
-      console.error("Error from fleet socket:", event);
+    ws.onerror = () => {
+      console.error("Error from fleet socket");
       this.emitStatus(FleetSocketStatusEnum.ERROR);
     };
 
@@ -156,6 +156,18 @@ export class FleetWebSocketClient {
       return FleetSocketStatusEnum.CONNECTING;
     } else {
       return FleetSocketStatusEnum.ERROR;
+    }
+  }
+
+  public sendRobotCommand(robot_id: string, command: string): void {
+    if (this.socket) {
+      this.socket.send(
+        JSON.stringify({
+          type: "robot_command",
+          robot_id,
+          command,
+        })
+      );
     }
   }
 }

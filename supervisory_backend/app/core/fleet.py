@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from app.models.command import RobotCommand, RobotCommandAckMessage, RobotCommandMessage
 from app.models.robot_actions import RobotOfflineMessage, RobotOnlineMessage
 from app.models.state import AgentFleetStateMessage, ClientFleetStateMessage, ClientRobotStateMessage
 from app.models.telemetry import TelemetryMessage
@@ -8,7 +9,7 @@ from fastapi.websockets import WebSocketState
 from app.models.messages import AgentInboundMessage, AgentOutboundMessage
 from app.core.interfaces.client_broadcaster import IClientBroadcaster
 from pydantic import TypeAdapter
-
+from app.exceptions.base import RobotAgentNotConnectedException, RobotAgentNotRegisteredException
 """
 Singleton class that manages the fleet of robot agents.
 TODO: Rename this to fleet_manager, and the class to FleetManager.
@@ -130,16 +131,16 @@ class Fleet:
         await self.broadcast_to_fleet(fleet_message, True)
         await self.broadcast_robot_online_to_clients(robot_id)
 
-    """
-    Unregisters a robot agent from the fleet. Idempotent if the robot is not registered in the fleet.
-
-    Args:
-        robot_id: The ID of the robot agent to unregister.
-
-    Raises:
-        ValueError: If the robot agent is not registered in the fleet.
-    """
     async def unregister_robot_agent(self, robot_id: str):
+        """
+        Unregisters a robot agent from the fleet. Idempotent if the robot is not registered in the fleet.
+
+        Args:
+            robot_id: The ID of the robot agent to unregister.
+
+        Raises:
+            ValueError: If the robot agent is not registered in the fleet.
+        """
         if robot_id not in self._robot_agent_sockets:
             print(f"Robot {robot_id} is not registered in the fleet. Skipping unregistration.")
             return
@@ -164,20 +165,20 @@ class Fleet:
         await self.broadcast_to_fleet(fleet_message, True)
         await self.broadcast_robot_offline_to_clients(robot_id)
 
-    """
-    Ingests a message from the robot agent.
-
-    If the message type is register, the socket must be provided.
-    If the message is of any other type, the socket must not be provided.
-    
-    Args:
-        message: The message to ingest. Must be a valid AgentInboundMessage.
-        socket: The socket to use for the message. Must be provided if the message type is register.
-
-    Raises:
-        ValueError: If the message type is register and the socket is not provided.
-    """
     async def ingest_robot_agent_message(self, message: AgentInboundMessage, socket: WebSocket | None = None):
+        """
+        Ingests a message from the robot agent.
+
+        If the message type is register, the socket must be provided.
+        If the message is of any other type, the socket must not be provided.
+        
+        Args:
+            message: The message to ingest. Must be a valid AgentInboundMessage.
+            socket: The socket to use for the message. Must be provided if the message type is register.
+
+        Raises:
+            ValueError: If the message type is register and the socket is not provided.
+        """
         parsed_message = self._agent_inbound_message_adapter.validate_python(message)
         
         robot_id = parsed_message.robot_id
@@ -191,7 +192,7 @@ class Fleet:
             case "telemetry":
                 payload = parsed_message.payload
                 self._update_robot_fleet_last_state(robot_id, payload)
-                print(f"Robot {robot_id} telemetry received: {payload}")
+                # print(f"Robot {robot_id} telemetry received: {payload}")
 
                 fleet_message = AgentFleetStateMessage(
                     type="fleet_state",
@@ -199,6 +200,21 @@ class Fleet:
                 )
                 await self.broadcast_to_fleet(fleet_message)
                 await self.broadcast_fleet_state_to_clients()
+            case "robot_command_ack":
+                payload = parsed_message.payload
+
+                if payload.acknowledged:
+                    print(f"Robot {robot_id} command acknowledged.\n")
+                else:
+                    print(f"Robot {robot_id} command failed.\nError: {payload.error}\n")
+
+                robot_command_ack_message = RobotCommandAckMessage(
+                    type="robot_command_ack",
+                    robot_id=robot_id,
+                    payload=payload,
+                )
+                
+                await self._client_broadcaster.broadcast_robot_command_ack_update(robot_command_ack_message)
             case "heartbeat":
                 self._update_robot_last_seen(robot_id)
             # Increment with unregister case. May be useful if the robot intentionally desired to disconnect from the fleet,
@@ -235,19 +251,20 @@ class Fleet:
                 continue
         self._last_fleet_broadcast_datetime = now
 
-    async def broadcast_fleet_state_to_clients(self):
+    async def broadcast_fleet_state_to_clients(self, force: bool = False):
         """
         Broadcasts the fleet state to all connected clients.
 
         Args:
             fleet_state: The fleet state to broadcast.
+            force: If True, the client_broadcaster will broadcast the message even if the last broadcast was less than the broadcast interval ago.
         """
         client_message = ClientFleetStateMessage(
             type="fleet_state",
             payload=self._robot_fleet_last_state
         )
 
-        await self._client_broadcaster.broadcast_fleet_state_update(client_message)
+        await self._client_broadcaster.broadcast_fleet_state_update(client_message, force)
 
     async def broadcast_robot_online_to_clients(self, robot_id: str):
 
@@ -284,3 +301,30 @@ class Fleet:
         )
 
         await self._client_broadcaster.broadcast_robot_state_update(client_message)
+
+    async def handle_robot_command(self, robot_id: str, command: RobotCommand):
+        """
+        Handles a robot command.
+        Args:
+            robot_id: The ID of the robot to handle the command for.
+            command: The command to handle.
+        """
+        if robot_id not in self._robot_agent_sockets:
+            raise RobotAgentNotRegisteredException(robot_id)
+
+        socket: WebSocket = self._robot_agent_sockets[robot_id]
+
+        if socket and socket.client_state == WebSocketState.CONNECTED:
+            try:
+                robot_command_message = RobotCommandMessage(
+                    type="robot_command",
+                    robot_id=robot_id,
+                    command=command,
+                )
+                await socket.send_json(robot_command_message.model_dump(mode="json"))
+            except WebSocketDisconnect:
+                print(f"Robot {robot_id} socket disconnected, skipping command and removing from fleet.")
+                await self.unregister_robot_agent(robot_id)
+                raise RobotAgentNotConnectedException(robot_id)
+        else:
+            raise RobotAgentNotConnectedException(robot_id)

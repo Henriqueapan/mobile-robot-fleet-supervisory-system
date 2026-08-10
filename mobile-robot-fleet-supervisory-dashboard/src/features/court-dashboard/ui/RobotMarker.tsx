@@ -1,10 +1,10 @@
-import type { IRobotState } from "@/features/types";
+import type { RobotState } from "@/features/court-dashboard/types";
 import { worldToSvg } from "../lib/court-geometry";
 import { readPoseAndSpeeds } from "../lib/read-pose";
 
 type RobotMarkerProps = {
   robotId: string;
-  robot: IRobotState;
+  robot: RobotState;
   selected: boolean;
   onSelect: (robotId: string) => void;
 };

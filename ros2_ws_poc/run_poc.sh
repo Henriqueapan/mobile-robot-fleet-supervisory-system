@@ -37,4 +37,4 @@ echo "Backend WebSocket expected at: ws://localhost:8000/ws/agents"
 echo "Press Ctrl+C to stop."
 echo ""
 
-ros2 launch turtlesim_supervisory_agent turtlesim_circle_poc.launch.py
+ros2 launch turtlesim_supervisory_agent turtlesim_poc.launch.py

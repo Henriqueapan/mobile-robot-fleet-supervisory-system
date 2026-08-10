@@ -1,4 +1,4 @@
-import type { FleetSocketStatus } from "../../types";
+import type { FleetSocketStatus } from "../types";
 
 export const statusLabel: Record<FleetSocketStatus, string> = {
   connecting: "Connecting",

@@ -1,7 +1,7 @@
 from typing import Literal, Union
 from pydantic import BaseModel, Field
 
-class AgentRegisterMessage(BaseModel):
+class RobotAgentRegisterMessage(BaseModel):
     type: Literal["register"]
     robot_id: str = Field(min_length=1)
 
